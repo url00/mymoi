@@ -60,7 +60,43 @@ transferring to another machine.
 
 Build and activate the machine configuration to replace the old `moi` package.
 An already running server keeps using its existing code until restarted. Stop
-it through the mechanism that started it, then run the new `moi start`. Both
-versions use the same default ports, so only one can run at a time. This module
-does not install a background service; the upstream `moi service` command refuses
-source checkouts. Keep application data and workspace files when switching.
+it through the mechanism that started it, then start the fork through the host's
+configured service or run `moi start` for a manual launch. Both versions use
+the same default ports, so only one can run at a time. Keep application data and
+workspace files when switching. For startup at login, declare a service in the
+host configuration. The upstream `moi service install` command requires a
+global installation.
+
+## Residence laptop service
+
+On the `current-laptop` NixOS configuration (hostname `nixos`), Home Manager
+enables `mymoi.service` for `nathanb` at user login. The unit is defined in
+`/home/nathanb/Residence/mynix/hosts/current-laptop/default.nix`. It runs
+`/etc/profiles/per-user/nathanb/bin/moi start`, whose launcher adds `--dev`
+and loads the writable `/home/nathanb/Residence/mymoi` checkout. Use the existing
+service when working on this host. A second `moi start` would contend for the
+same HTTP port (`13337`) and control port (`13059`).
+
+- **Application source** updates take effect as files change in the local
+  checkout. Frontend changes hot-reload in the browser. The development
+  supervisor watches `.ts` files in `server/` and `lib/` and restarts its server
+  child. The systemd unit and supervisor keep running through these reloads.
+- **Dependencies and startup files** can require a full service restart. After
+  dependency changes, run `nix develop --command bun install --frozen-lockfile`
+  from the fork checkout, then restart the service. Restart after changes to
+  startup files outside the watcher, such as `bin/moi.mjs`.
+- **Nix integration** updates under this checkout's `nix/` directory require
+  `nix flake update mymoi` from `/home/nathanb/Residence/mynix`, followed by
+  `sudo nixos-rebuild switch`. If the launcher or Bun changes, restart the
+  service after activation. The current unit uses a stable profile path, so a
+  new launcher behind that path leaves the unit definition identical. To have
+  Home Manager restart the service when the launcher changes, the host unit can
+  reference the launcher's Nix store path in `ExecStart` or `X-Restart-Triggers`.
+
+Run these as `nathanb` to check the unit, view logs, or restart it.
+
+```sh
+systemctl --user status mymoi.service
+journalctl --user -u mymoi.service
+systemctl --user restart mymoi.service
+```

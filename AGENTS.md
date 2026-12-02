@@ -51,6 +51,10 @@ Read [TESTING.md](TESTING.md) when deciding what test coverage a change needs.
 
 - `bun run dev` — Start the dev server on port 13337 (alias for `bun server/cli.ts start --dev`).
 
+On Residence's `current-laptop`, NixOS and Home Manager run this checkout through
+the `mymoi.service` systemd user unit. See [Residence laptop service](docs/nixos.md#residence-laptop-service)
+for the host configuration path, reload behavior, and restart commands.
+
 ### Dev mode
 
 Use the Bun version in `package.json`'s `packageManager` field or newer.
