@@ -13,7 +13,7 @@ export const DIST_DIR = packagePath('dist')
 const DIST_INDEX = join(DIST_DIR, 'index.html')
 
 // Whether to serve the prebuilt client from `dist/`: true in production, but
-// never in dev mode (MOI_DEV is set by the dev supervisor), so `bun run dev`
+// never in dev mode (MOI_DEV is set by the launcher), so `bun run dev`
 // always uses the live bundler + HMR even if a stale `dist/` is lying around.
 export const prebuilt = !process.env.MOI_DEV && existsSync(DIST_INDEX)
 

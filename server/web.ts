@@ -336,8 +336,7 @@ startRemoteWorkspaceSync()
 // here. No-op outside the macOS service context.
 startServiceLogMaintenance()
 
-// Graceful shutdown. In dev the supervisor sends SIGTERM on server-file
-// changes; in any context Ctrl-C sends SIGINT. Close both servers and kill the
+// Graceful shutdown on a service stop or Ctrl-C. Close both servers and kill the
 // per-workspace function workers and any in-flight applet build child so no
 // child processes are orphaned.
 let shuttingDown = false

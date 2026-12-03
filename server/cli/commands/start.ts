@@ -7,7 +7,7 @@ import { superviseServerUpdates } from '../../update'
 import { PACKAGE_ROOT } from '../../version'
 import { isServerRunning } from '../control'
 import pc from '../pc'
-import { assertDevRuntime, runDevSupervisor, spawnServer } from '../server'
+import { assertDevRuntime, runDevServer, spawnServer } from '../server'
 
 export const start = defineCommand({
   meta: { name: 'start', description: 'Start the Moi web server' },
@@ -19,7 +19,7 @@ export const start = defineCommand({
   },
   async run({ args }) {
     const projectRoot = PACKAGE_ROOT
-    // Undocumented: --dev runs the watch-and-full-restart dev supervisor.
+    // Undocumented: --dev runs directly from the source checkout.
     const dev = process.argv.includes('--dev')
     if (dev) assertDevRuntime()
     // Undocumented: --debug turns on the messaging trace (MOI_DEBUG) in the
@@ -27,8 +27,8 @@ export const start = defineCommand({
     const debug = process.argv.includes('--debug')
 
     // Launcher path: we are the CLI, not the server. Decide whether to bail
-    // (a server is already up), run the dev supervisor, or spawn a one-shot
-    // server. Skipped when MOI_SERVER=1 (we are the spawned server itself).
+    // (a server is already up) or launch a server child. Skipped when
+    // MOI_SERVER=1 (we are the spawned server itself).
     if (!process.env.MOI_SERVER) {
       if (await isServerRunning()) {
         // Say who owns the running server: a service-managed one is expected
@@ -70,8 +70,7 @@ export const start = defineCommand({
         ...(debug ? { MOI_DEBUG: '1' } : {})
       }
       if (dev) {
-        await runDevSupervisor(projectRoot, env)
-        return
+        process.exit(await runDevServer(projectRoot, env))
       }
       const cwd = serverCwd(projectRoot, dev)
       const proc = spawnServer(cwd, env)

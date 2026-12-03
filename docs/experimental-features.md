@@ -87,8 +87,7 @@ Reject unknown `--experimental-*` names from `rawArgs` before launching anything
 
 The launcher and actual server are different processes. Update [server/cli/server.ts](../server/cli/server.ts) to accept an `experimentalFlags: string[] = []` argument in `spawnServer`, appending it after `start` in the child command. Pass the same array through:
 
-- The initial server launch
-- The dev supervisor's initial launch and every restart
+- The initial server launch in both development and production
 - The update supervisor's replacement server
 
 In the actual server process (`MOI_SERVER=1`), call `initializeAppConfig(experimental)` before importing the web server. Merely setting the parent process's cached config does not configure its child. Launches through other entry points, including services, stay at the defaults unless they explicitly supply flags.

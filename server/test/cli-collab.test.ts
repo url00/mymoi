@@ -117,20 +117,9 @@ describe('collab deployment environment', () => {
           dev: dev ? '1' : '',
           server: '1'
         })
-        // The dev supervisor must watch the package root, even when the CLI
-        // was invoked from another workspace and its commands live deeper.
+        // Bundling from source requires the package root for bunfig.toml.
         if (dev) expect(launch.cwd).toBe(PACKAGE_ROOT)
-        if (dev) {
-          expect(child.exitCode).toBeNull()
-          child.kill('SIGTERM')
-          const code = await child.exited
-          // The stub can capture launch before the supervisor installs its
-          // signal handlers. Both direct SIGTERM and graceful exit are cleanup.
-          if (child.signalCode === null) expect(code).toBe(0)
-          else expect(child.signalCode).toBe('SIGTERM')
-        } else {
-          expect(await child.exited).toBe(0)
-        }
+        expect(await child.exited).toBe(0)
       }, 15_000)
     }
   }

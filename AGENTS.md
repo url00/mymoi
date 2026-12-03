@@ -52,21 +52,24 @@ Read [TESTING.md](TESTING.md) when deciding what test coverage a change needs.
 - `bun run dev` — Start the dev server on port 13337 (alias for `bun server/cli.ts start --dev`).
 
 On Residence's `current-laptop`, NixOS and Home Manager run this checkout through
-the `mymoi.service` systemd user unit. See [Residence laptop service](docs/nixos.md#residence-laptop-service)
-for the host configuration path, reload behavior, and restart commands.
+the `mymoi.service` systemd user unit. Finish and check a batch of backend edits
+before restarting. When ready to test, wait for active Moi agent runs to finish,
+then run `systemctl --user restart mymoi.service` from a session independent of
+that service. Verify the service and exercise the change after it comes back.
+See [Residence laptop service](docs/nixos.md#residence-laptop-service).
 
 ### Dev mode
 
 Use the Bun version in `package.json`'s `packageManager` field or newer.
 
-`bun run dev` starts a small supervisor that runs the server **without `bun --hot`**:
+`bun run dev` and `moi start --dev` load the checkout directly. Bun refreshes
+frontend components or reloads the page on client edits. Restart the server
+manually after backend edits. Workspace views and widgets continue to use the
+applet commands, including `moi views create` and `moi bundle`.
 
-- **Frontend (`client/`)** — changes refresh components or reload the page automatically. No server restart needed.
-- **Server (`server/`, `lib/`)** — the supervisor watches these and does a **full process restart** on change (graceful `SIGTERM` → close servers, kill function workers, respawn). Module state is rebuilt cleanly each time.
-
-Do **not** use `bun --hot server/web.ts`; it can leave the browser serving stale frontend bundles. `moi start --dev` uses the same supervisor as `bun run dev`.
-
-Only one server runs at a time — it binds port 13337 (HTTP) and 13059 (control). To restart, kill the existing `bun run dev` process and start it again; a second instance fails on the control port.
+For a foreground dev server, stop it with Ctrl+C and rerun `bun run dev`.
+Use the systemd unit on Residence's laptop. Both launch methods use HTTP port
+13337 and control port 13059 by default.
 
 ### Running `moi` globally (three ways)
 

@@ -1,7 +1,5 @@
 import { isBundled, serverEntry } from '../package-paths'
-import { join } from 'path'
 import { packageManager } from '../../package.json'
-import pc from './pc'
 
 export function assertDevRuntime(version = Bun.version): void {
   if (isBundled) throw new Error('Development mode requires a Moi source checkout')
@@ -16,9 +14,7 @@ export function assertDevRuntime(version = Bun.version): void {
 }
 
 // Spawn the server as a child. MOI_SERVER=1 tells the child it is the actual
-// server process. No `--hot`: frontend HMR comes from Bun.serve's dev bundler,
-// and server reloads are a full process restart driven by the dev supervisor
-// (see runDevSupervisor).
+// server process. Both launch modes run it without a file watcher.
 export function spawnServer(
   cwd: string,
   env: Record<string, string | undefined> = process.env,
@@ -38,57 +34,20 @@ export function spawnServer(
   })
 }
 
-// Dev supervisor: run the server as a child WITHOUT `bun --hot`, watch the
-// server-side source (`server/`, `lib/`) and full-restart the child on change.
-// Client files are intentionally not watched here — Bun.serve owns frontend HMR
-// and patches the browser in place. The child shuts down gracefully on SIGTERM
-// (closing servers + killing function workers), so restarts leak nothing.
-export async function runDevSupervisor(
+export function runDevServer(
   projectRoot: string,
   env: Record<string, string | undefined>
-): Promise<void> {
-  const { watch } = await import('node:fs')
+): Promise<number> {
+  const child = spawnServer(projectRoot, env)
 
-  let child = spawnServer(projectRoot, env)
-  let restarting = false
-  let debounce: ReturnType<typeof setTimeout> | undefined
-
-  async function restart(reason: string) {
-    if (restarting) return
-    restarting = true
-    console.log(pc.dim(`\n↻ ${reason} — restarting server…`))
-    try {
-      child.kill('SIGTERM')
-    } catch {}
-    const sigkill = setTimeout(() => {
-      try {
-        child.kill('SIGKILL')
-      } catch {}
-    }, 3000)
-    await child.exited
-    clearTimeout(sigkill)
-    restarting = false
-    child = spawnServer(projectRoot, env)
-  }
-
-  for (const dir of ['server', 'lib']) {
-    watch(join(projectRoot, dir), { recursive: true }, (_event, file) => {
-      if (!file || !file.endsWith('.ts')) return
-      clearTimeout(debounce)
-      debounce = setTimeout(() => restart(`${file} changed`), 100)
-    })
-  }
-
-  // Forward termination to the child, then exit the supervisor.
+  // Let the child close its listeners and workers before the launcher exits.
   for (const sig of ['SIGINT', 'SIGTERM'] as const) {
     process.on(sig, () => {
       try {
         child.kill('SIGTERM')
       } catch {}
-      process.exit(0)
     })
   }
 
-  // Keep the supervisor alive indefinitely.
-  await new Promise<void>(() => {})
+  return child.exited
 }

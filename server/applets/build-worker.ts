@@ -77,7 +77,7 @@ export function liveBuildWorkerCount(): number {
 }
 
 // Kill every in-flight build child. Called from the server's shutdown path
-// (SIGTERM from the dev supervisor, Ctrl-C) alongside the function-worker pool
+// (service stop or Ctrl-C) alongside the function-worker pool
 // so a half-done bundle can't keep writing after the server is gone. Pending
 // batches settle as failed through `onExit`.
 export function killBuildWorkers(): void {

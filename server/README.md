@@ -95,8 +95,8 @@ this state is used. Moving a module must not change its storage paths or persist
 ## Paths and process boundaries
 
 CLI server launches use `PACKAGE_ROOT` from `version.ts` to locate `server/cli.ts`.
-The dev supervisor watches `server/` and `lib/` recursively. Production workers
-and the skill template loader also need to resolve files inside the installed
+The development server loads backend code at startup. Production workers and
+the skill template loader also need to resolve files inside the installed
 package, independent of the user's current directory.
 
 Keep worker entry paths and any `import.meta.dir` expressions correct when moving

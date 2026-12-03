@@ -26,7 +26,7 @@ in pkgs.writeShellApplication {
       fi
     fi
     # Preserve the caller's directory: workspace CLI commands resolve it here.
-    # Development startup ignores stale dist/ and enables the reload supervisor.
+    # Development startup loads the source checkout and ignores stale dist/.
     if [[ "''${1:-}" == start ]]; then
       set -- "$@" --dev
     fi

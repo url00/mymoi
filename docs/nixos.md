@@ -23,9 +23,9 @@ nix develop --command bun install --frozen-lockfile
 ```
 
 Run `moi start` from any directory. The launcher adds `--dev`, enabling frontend
-reloads and server restarts without a Nix rebuild. It preserves the calling
-directory for commands such as `moi bundle`. Existing `dist/` assets are ignored
-in development mode.
+hot reload and loading backend code from the checkout at startup. It preserves
+the calling directory for commands such as `moi bundle`. Existing `dist/` assets
+are ignored in development mode.
 
 For a temporary checkout override, set `MOI_CHECKOUT`. Without Home Manager,
 `nix build .#moi` produces a launcher defaulting to `$HOME/mymoi`, also overridable
@@ -78,14 +78,16 @@ and loads the writable `/home/nathanb/Residence/mymoi` checkout. Use the existin
 service when working on this host. A second `moi start` would contend for the
 same HTTP port (`13337`) and control port (`13059`).
 
-- **Application source** updates take effect as files change in the local
-  checkout. Frontend changes hot-reload in the browser. The development
-  supervisor watches `.ts` files in `server/` and `lib/` and restarts its server
-  child. The systemd unit and supervisor keep running through these reloads.
-- **Dependencies and startup files** can require a full service restart. After
+- **Backend changes** take effect at service startup. Finish and check the
+  batch of edits, wait for active Moi agent runs to finish, and restart once
+  before testing. A restart ends runs hosted by the service, so use a terminal
+  or agent session outside Moi to issue the restart and verify the result.
+- **Frontend and workspace applets** keep their usual workflows. Client changes
+  hot-reload in the browser. Dynamic view creation and applet bundling use
+  `moi views create` and `moi bundle` while the server is running.
+- **Dependencies and startup files** also take effect at service startup. After
   dependency changes, run `nix develop --command bun install --frozen-lockfile`
-  from the fork checkout, then restart the service. Restart after changes to
-  startup files outside the watcher, such as `bin/moi.mjs`.
+  from the fork checkout, then restart the service.
 - **Nix integration** updates under this checkout's `nix/` directory require
   `nix flake update mymoi` from `/home/nathanb/Residence/mynix`, followed by
   `sudo nixos-rebuild switch`. If the launcher or Bun changes, restart the
@@ -94,10 +96,14 @@ same HTTP port (`13337`) and control port (`13059`).
   Home Manager restart the service when the launcher changes, the host unit can
   reference the launcher's Nix store path in `ExecStart` or `X-Restart-Triggers`.
 
-Run these as `nathanb` to check the unit, view logs, or restart it.
+Check `curl -fsS http://127.0.0.1:13337/status` for busy harnesses before
+restarting. Once active runs have finished, run these as `nathanb` to restart
+the unit and confirm it is serving requests.
 
 ```sh
-systemctl --user status mymoi.service
-journalctl --user -u mymoi.service
 systemctl --user restart mymoi.service
+systemctl --user status mymoi.service
+curl -fsS http://127.0.0.1:13337/status
 ```
+
+If startup fails, check `journalctl --user -u mymoi.service -n 50 --no-pager`.
