@@ -13,8 +13,9 @@ programs.mymoi = {
 };
 ```
 
-The module also installs the patched Bun. Install checkout dependencies once,
-and again after dependency changes:
+The module also installs the patched Bun. On first run, the launcher installs
+checkout dependencies with `bun install --frozen-lockfile` when `node_modules`
+is missing. After dependency changes, reinstall them manually:
 
 ```sh
 cd /home/nathanb/Residence/mymoi
@@ -24,7 +25,7 @@ nix develop --command bun install --frozen-lockfile
 Run `moi start` from any directory. The launcher adds `--dev`, enabling frontend
 reloads and server restarts without a Nix rebuild. It preserves the calling
 directory for commands such as `moi bundle`. Existing `dist/` assets are ignored
-in development mode. The launcher never installs dependencies automatically.
+in development mode.
 
 For a temporary checkout override, set `MOI_CHECKOUT`. Without Home Manager,
 `nix build .#moi` produces a launcher defaulting to `$HOME/mymoi`, also overridable

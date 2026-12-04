@@ -15,9 +15,15 @@ in pkgs.writeShellApplication {
       echo "Set programs.mymoi.checkoutPath or MOI_CHECKOUT to your source checkout" >&2
       exit 1
     fi
+    # First run on a fresh checkout: install dependencies from the lockfile.
+    # A failed install removes the partial tree so the next run retries.
     if [[ ! -d "$checkout/node_modules" ]]; then
-      echo "Moi dependencies are missing; run bun install --frozen-lockfile in $checkout" >&2
-      exit 1
+      echo "Moi dependencies are missing; running bun install --frozen-lockfile in $checkout" >&2
+      if ! (cd "$checkout" && bun install --frozen-lockfile >&2); then
+        rm -rf "$checkout/node_modules"
+        echo "Moi dependency install failed; fix the error above and rerun" >&2
+        exit 1
+      fi
     fi
     # Preserve the caller's directory: workspace CLI commands resolve it here.
     # Development startup ignores stale dist/ and enables the reload supervisor.
