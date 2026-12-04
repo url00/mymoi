@@ -97,7 +97,7 @@ export const claudeCodeHarness: Harness = {
     const { sessionId } = await forkSession(sourceId, { dir: ws.path })
     return sessionId
   },
-  activeSessions: () => getCCActiveSessions(),
+  activeSessions: () => getCCActiveSessions('claude-code'),
 
   listSessions: ws => getSessions(ws.path),
   workspacePreview: (ws, includeFirstUserMessage) =>

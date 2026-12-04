@@ -9,7 +9,7 @@ export const discoveryProgressSchema = z
   .strict()
 export type DiscoveryProgress = z.infer<typeof discoveryProgressSchema>
 
-export type OnboardingHarness = 'claude-code' | 'codex'
+export type OnboardingHarness = 'claude-code' | 'codex' | 'deepseek'
 export type OnboardingAppletPlan = {
   name: string
   description: string

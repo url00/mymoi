@@ -3,6 +3,7 @@ import type { HarnessType } from './types'
 export const HARNESS_ORDER = [
   'claude-code',
   'codex',
+  'deepseek',
   'openclaw',
   'hermes'
 ] as const satisfies readonly HarnessType[]

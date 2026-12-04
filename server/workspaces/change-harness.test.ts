@@ -4,6 +4,8 @@ import { mkdtemp, readlink, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as executable from '../harness/executable'
+import * as workspaceEnv from './env'
+import { harnessStore } from '../harness/auth'
 import { claudeCodeHarness } from '../harness/claude-code'
 import { changeWorkspaceHarness } from './change-harness'
 import { reserveWorkspaceOperation, withHarnessTransition } from './harness-transition'
@@ -154,7 +156,7 @@ test('prepares missing skills once, shares concurrent preparation, and retries f
   }
 })
 
-for (const harness of ['claude-code', 'codex'] as const) {
+for (const harness of ['claude-code', 'codex', 'deepseek'] as const) {
   test(`preparing ${harness} installs the shared skill and Claude link`, async () => {
     const { prepareWorkspaceHarness } = await import('./change-harness')
     const ws = await registerWorkspace(root, { harness: harness })
@@ -200,4 +202,45 @@ test('a view named harness cannot bypass the operation lock', async () => {
     expect(response.status).toBe(409)
   })
   expect((await readWorkspaceState(ws)).pendingViews.harness?.title).toBeUndefined()
+})
+
+test('switches to DeepSeek and back through the workspace API', async () => {
+  const ws = await registerWorkspace(root, { harness: 'claude-code' })
+  for (const harness of ['deepseek', 'codex', 'deepseek', 'claude-code'] as const) {
+    const response = await api.request(`/api/workspaces/${ws.id}/harness`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ harness })
+    })
+    expect(response.status).toBe(200)
+    expect((await getWorkspace(ws.id))?.harness).toBe(harness)
+  }
+})
+
+test('DeepSeek workspace readiness uses its key overrides and exposes its own chat models', async () => {
+  const ws = await registerWorkspace(root, { harness: 'deepseek' })
+  const runtime = spyOn(executable, 'pathHarnessAvailability').mockResolvedValue({
+    status: 'available'
+  })
+  const env = spyOn(workspaceEnv, 'resolveWorkspaceEnv').mockResolvedValue({
+    DEEPSEEK_API_KEY: 'workspace-key'
+  })
+  try {
+    const ready = await api.request(`/api/workspaces/${ws.id}/harness`)
+    expect(ready.status).toBe(200)
+    expect(await ready.json()).toMatchObject({
+      harness: 'deepseek',
+      hasAuthOverrides: true,
+      availability: { status: 'available' },
+      models: [{ value: 'deepseek-flash[1m]' }, { value: 'deepseek-v4-pro' }]
+    })
+    env.mockResolvedValue({ DEEPSEEK_API_KEY: '' })
+    harnessStore.invalidate(ws)
+    const missing = await api.request(`/api/workspaces/${ws.id}/harness`)
+    expect((await missing.json()).availability).toMatchObject({ status: 'unavailable' })
+  } finally {
+    runtime.mockRestore()
+    env.mockRestore()
+    harnessStore.invalidate(ws)
+  }
 })

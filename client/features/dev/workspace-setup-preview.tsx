@@ -99,7 +99,7 @@ function SetupPreview({ mocks, client, environment, harness, scenario }: SetupPr
           ))}
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Agent">
-          {(['claude-code', 'codex'] as const).map(value => (
+          {(['claude-code', 'codex', 'deepseek'] as const).map(value => (
             <Button
               key={value}
               size="sm"
@@ -214,7 +214,13 @@ function SetupScreen() {
 export async function mountSetupPreview(element: HTMLElement) {
   const params = new URLSearchParams(location.search)
   const environment = params.get('environment') === 'cloud' ? 'cloud' : 'local'
-  const harness = params.get('harness') === 'codex' ? 'codex' : 'claude-code'
+  const selectedHarness = params.get('harness')
+  const harness =
+    selectedHarness === 'deepseek'
+      ? 'deepseek'
+      : selectedHarness === 'codex'
+        ? 'codex'
+        : 'claude-code'
   const scenario = SETUP_SCENARIOS.find(value => value === params.get('scenario')) ?? 'welcome'
   const mocks = createSetupMocks(environment, harness, scenario)
   // Scoped to this separate document. No fallback to the real fetch or socket.

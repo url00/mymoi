@@ -203,7 +203,7 @@ const one = new Hono<ApiEnv>()
 one.patch('/harness', workspaceAccess('personal', { reserveOperation: false }), async c => {
   if (getAppConfig().demo) return c.text('Changing agents is unavailable in the demo', 403)
   const body = await c.req.json().catch(() => null)
-  if (!body || !['claude-code', 'codex'].includes(body.harness))
+  if (!body || !['claude-code', 'codex', 'deepseek'].includes(body.harness))
     return c.text('Invalid agent selection', 400)
   try {
     return c.json(await changeWorkspaceHarness(c.get('ws'), body.harness))
@@ -756,9 +756,11 @@ one.get('/harness', personalWorkspace, async c => {
     } satisfies WorkspaceHarness)
   }
   const authEnv =
-    harness.id === 'codex'
-      ? /^(OPENAI_|CODEX_)/
-      : /^(ANTHROPIC_|CLAUDE_|AWS_|GOOGLE_|AZURE_|CLOUD_ML_)/
+    harness.id === 'deepseek'
+      ? /^DEEPSEEK_/
+      : harness.id === 'codex'
+        ? /^(OPENAI_|CODEX_)/
+        : /^(ANTHROPIC_|CLAUDE_|AWS_|GOOGLE_|AZURE_|CLOUD_ML_)/
   const hasAuthOverrides =
     harness.authStatus &&
     Object.entries(await resolveWorkspaceEnv(ws.path)).some(
@@ -1159,7 +1161,7 @@ workspaces.post('/', async c => {
     // default as any other workspace without a stored harness.
     const requested: unknown = body.harness
     if (requested !== undefined) {
-      if (requested !== 'claude-code' && requested !== 'codex')
+      if (requested !== 'claude-code' && requested !== 'codex' && requested !== 'deepseek')
         return c.text('Unknown workspace type', 400)
       const availability = await harnessTypeAvailability(requested)
       if (availability.status !== 'available') return c.text(availability.reason, 400)
@@ -1244,7 +1246,7 @@ workspaces.get('/previews', async c => {
 
 // Backends the create dialog can provision from scratch. OpenClaw workspaces
 // belong to their agents and appear in workspace suggestions.
-const CREATABLE_HARNESSES = new Set<HarnessType>(['claude-code', 'codex'])
+const CREATABLE_HARNESSES = new Set<HarnessType>(['claude-code', 'codex', 'deepseek'])
 
 async function harnessTypeAvailability(harness: HarnessType): Promise<HarnessAvailability> {
   return (await harnessFor(harness).availability?.()) ?? { status: 'available' }

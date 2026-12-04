@@ -10,7 +10,7 @@ export function startHarnessLogin(harness: HarnessType): Promise<HarnessLogin> {
   )
 }
 
-export type LoginHarness = 'claude-code' | 'codex'
+export type LoginHarness = 'claude-code' | 'codex' | 'deepseek'
 
 export type { HarnessStatus } from '@/lib/types'
 
@@ -52,7 +52,7 @@ export function useHarnessStatuses() {
 export function useHarnessStatus(harness: HarnessType | undefined) {
   return useQuery({
     ...harnessStatusOptions,
-    enabled: harness === 'claude-code' || harness === 'codex',
+    enabled: harness === 'claude-code' || harness === 'codex' || harness === 'deepseek',
     select: statuses => (harness ? statuses[harness] : undefined)
   })
 }

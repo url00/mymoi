@@ -11,6 +11,7 @@ import { getWorkspaceAgentOptions as optionsFromStatuses } from './workspace-age
 
 const missing: HarnessInstallations = {
   'claude-code': false,
+  deepseek: false,
   codex: false,
   openclaw: false,
   hermes: false
@@ -43,8 +44,12 @@ describe('create agent step states', () => {
   test('keeps missing primary cards focusable and blocks progression', () => {
     const document = renderStep(missing)
     const cards = [...document.querySelectorAll('[aria-label="Agent"] button')]
-    expect(cards.length).toBe(2)
-    expect(cards.map(card => card.textContent)).toEqual(['ClaudeAnthropic', 'ChatGPTOpenAI'])
+    expect(cards.length).toBe(3)
+    expect(cards.map(card => card.textContent)).toEqual([
+      'ClaudeAnthropic',
+      'ChatGPTOpenAI',
+      'DeepSeekDeepSeek API'
+    ])
     expect(cards.every(card => card.getAttribute('aria-disabled') === 'true')).toBe(true)
     expect(cards.every(card => !card.hasAttribute('disabled'))).toBe(true)
     expect(

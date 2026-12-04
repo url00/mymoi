@@ -138,6 +138,7 @@ const harness: WorkspaceHarness = {
 export const HARNESSES: HarnessStatuses = {
   'claude-code': { availability: { status: 'available' } },
   codex: { availability: { status: 'available' } },
+  deepseek: { availability: { status: 'available' } },
   openclaw: {
     availability: { status: 'unavailable', reason: 'Not installed', code: 'not-installed' }
   },

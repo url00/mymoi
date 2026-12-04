@@ -3,6 +3,8 @@ import * as sdk from '@anthropic-ai/claude-agent-sdk'
 import type { Query } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod'
 import * as executable from '../executable'
+import { harnessFor } from '../registry'
+const deepseekHarness = harnessFor('deepseek')
 import { canReadTool, runClaudeAction } from './run-action'
 
 async function expectToolPermission(
@@ -166,6 +168,44 @@ test.each([
       })
     ).toEqual({ done: true })
   } finally {
+    querySpy.mockRestore()
+    executableSpy.mockRestore()
+  }
+})
+
+test('DeepSeek onboarding actions use DeepSeek credentials and model', async () => {
+  const originalKey = process.env.DEEPSEEK_API_KEY
+  process.env.DEEPSEEK_API_KEY = 'test-action-key'
+  const executableSpy = spyOn(executable, 'requireHarnessExecutable').mockReturnValue(
+    '/fake/claude'
+  )
+  const querySpy = spyOn(sdk, 'query').mockImplementation(({ options }) => {
+    expect(options?.model).toBe('deepseek-flash[1m]')
+    expect(options?.env?.ANTHROPIC_BASE_URL).toBe('https://api.deepseek.com/anthropic')
+    expect(options?.env?.ANTHROPIC_AUTH_TOKEN).toBe('test-action-key')
+    return {
+      close() {},
+      async *[Symbol.asyncIterator]() {
+        yield {
+          type: 'result',
+          subtype: 'success',
+          is_error: false,
+          structured_output: { done: true }
+        }
+      }
+    } as unknown as Query
+  })
+  try {
+    expect(
+      await deepseekHarness.runAction!({
+        prompt: 'Discover',
+        resultSchema: z.object({ done: z.boolean() }),
+        signal: new AbortController().signal
+      })
+    ).toEqual({ done: true })
+  } finally {
+    if (originalKey === undefined) delete process.env.DEEPSEEK_API_KEY
+    else process.env.DEEPSEEK_API_KEY = originalKey
     querySpy.mockRestore()
     executableSpy.mockRestore()
   }

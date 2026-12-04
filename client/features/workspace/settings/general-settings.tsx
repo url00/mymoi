@@ -173,7 +173,7 @@ function WorkspaceHarnessSetting() {
                     value={current}
                     onValueChange={value => change.mutate(value)}
                   >
-                    {(['claude-code', 'codex'] as const).map(option => (
+                    {(['claude-code', 'codex', 'deepseek'] as const).map(option => (
                       <DropdownMenuRadioItem key={option} value={option}>
                         <img src={harnessIcon[option]} alt="" className="size-4 shrink-0" />
                         {harnessLabel[option]}

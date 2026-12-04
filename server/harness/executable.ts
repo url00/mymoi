@@ -26,6 +26,13 @@ const executableConfig: Record<HarnessType, ExecutableConfig> = {
     ],
     unavailableReason: harnessInstructionMessage('claude-code')
   },
+  deepseek: {
+    command: 'claude',
+    fallbackPaths: [
+      join(homedir(), '.local', 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude')
+    ],
+    unavailableReason: harnessInstructionMessage('deepseek')
+  },
   codex: {
     command: 'codex',
     // Codex Desktop manages an app-internal binary and does not put `codex`
@@ -119,6 +126,7 @@ export async function detectInstalledHarnesses(path?: string): Promise<HarnessIn
   if (path === undefined) await loginShellPath({ refresh: true })
   return {
     'claude-code': Boolean(findHarnessExecutable('claude-code', path)),
+    deepseek: Boolean(findHarnessExecutable('deepseek', path)),
     codex: Boolean(findHarnessExecutable('codex', path)),
     openclaw: Boolean(findHarnessExecutable('openclaw', path)),
     hermes: Boolean(findHarnessExecutable('hermes', path))

@@ -34,7 +34,8 @@ export function AddWorkspaceDialog({
   const isChecking = info.isPending || info.isFetching
   const installed = info.isError ? undefined : info.data
   const options = getWorkspaceAgentOptions(installed, workspace?.harnesses).filter(
-    ({ harness }) => workspace || harness === 'claude-code' || harness === 'codex'
+    ({ harness }) =>
+      workspace || harness === 'claude-code' || harness === 'codex' || harness === 'deepseek'
   )
   const detectionError = !isChecking && !installed ? 'Could not check installed agents.' : undefined
 

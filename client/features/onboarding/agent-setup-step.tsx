@@ -26,7 +26,7 @@ function ChooseAgent({ onSelect }: ChooseAgentProps) {
   const retry = useRetryHarnessStatus()
   if (installed.isPending || installed.error)
     return <OnboardingStatus error={installed.error ?? undefined} onRetry={() => retry.mutate()} />
-  const options = (['claude-code', 'codex'] as const).map(harness => ({
+  const options = (['claude-code', 'codex', 'deepseek'] as const).map(harness => ({
     harness,
     description: harnessDescription[harness],
     disabled: !canInstall && installed.data[harness].availability.status === 'unavailable',
@@ -40,7 +40,7 @@ function ChooseAgent({ onSelect }: ChooseAgentProps) {
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="text-xl font-medium">Choose your agent</h1>
         <p className="max-w-60 text-sm text-muted-foreground">
-          Connect an existing subscription to build and personalize Moi
+          Connect a subscription or API key to build and personalize Moi
         </p>
       </div>
       <HarnessSelector
@@ -49,7 +49,8 @@ function ChooseAgent({ onSelect }: ChooseAgentProps) {
         cardClassName="h-36"
         disabled={false}
         onHarnessChange={harness => {
-          if (harness === 'claude-code' || harness === 'codex') onSelect(harness)
+          if (harness === 'claude-code' || harness === 'codex' || harness === 'deepseek')
+            onSelect(harness)
         }}
       />
     </OnboardingScreen>

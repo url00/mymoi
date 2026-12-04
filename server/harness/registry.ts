@@ -5,6 +5,7 @@
 import type { WorkspaceEntry, HarnessType } from '@/lib/types'
 
 import { claudeCodeHarness } from './claude-code'
+import { createDeepseekHarness } from './deepseek'
 import { codexHarness } from './codex'
 import { hermesHarness } from './hermes'
 import { openclawHarness } from './openclaw'
@@ -12,11 +13,24 @@ import type { Harness } from './types'
 
 export type { Harness, HarnessCapabilities, SendMessageInput } from './types'
 
+// Resolve adapters lazily: session lifecycle modules also import this registry.
+let deepseekHarness: Harness | undefined
 const harnesses = {
-  'claude-code': claudeCodeHarness,
-  openclaw: openclawHarness,
-  codex: codexHarness,
-  hermes: hermesHarness
+  get 'claude-code'() {
+    return claudeCodeHarness
+  },
+  get openclaw() {
+    return openclawHarness
+  },
+  get codex() {
+    return codexHarness
+  },
+  get deepseek() {
+    return (deepseekHarness ??= createDeepseekHarness(claudeCodeHarness))
+  },
+  get hermes() {
+    return hermesHarness
+  }
 } satisfies Partial<Record<HarnessType, Harness>>
 
 // An untyped registry entry is a Claude Code workspace (pre-typing legacy).

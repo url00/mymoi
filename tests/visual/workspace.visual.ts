@@ -660,19 +660,28 @@ describe('Workspace', () => {
     }
   )
 
-  test('new workspace', async page => {
-    await page.goto('/#/')
-    await page.getByRole('button', { name: 'New', exact: true }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await takeSnapshot()
-    await page.getByRole('textbox', { name: 'Workspace name' }).fill('Project notes')
-    await page.getByRole('button', { name: 'Continue', exact: true }).click()
-    await expect(page.getByRole('button', { name: /Claude/ })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    )
-    await takeSnapshot('workspace agent')
-  })
+  test(
+    'new workspace',
+    async page => {
+      await page.goto('/#/')
+      await page.getByRole('button', { name: 'New', exact: true }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await takeSnapshot()
+      await page.getByRole('textbox', { name: 'Workspace name' }).fill('Project notes')
+      await page.getByRole('button', { name: 'Continue', exact: true }).click()
+      await expect(page.getByRole('button', { name: /Claude/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      await page.getByRole('button', { name: /DeepSeek/ }).click()
+      await expect(page.getByRole('button', { name: /DeepSeek/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      await takeSnapshot('workspace agent')
+    },
+    { viewports: { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } } }
+  )
 
   test(
     'import preselects a detected connected agent',

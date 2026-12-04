@@ -5,7 +5,7 @@ import { getAppSettings } from '../app-settings'
 import { cancelIdeas, createFromIdea, discoverIdeas } from '../onboarding/jobs'
 
 const discoverySchema = z.object({
-  harness: z.enum(['claude-code', 'codex']),
+  harness: z.enum(['claude-code', 'codex', 'deepseek']),
   runId: z.string().uuid()
 })
 const buildSchema = discoverySchema.extend({

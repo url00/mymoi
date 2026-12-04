@@ -44,6 +44,7 @@ describe('PATH harness executables', () => {
   test('detects installations without profiles, credentials, or gateways', async () => {
     expect(await detectInstalledHarnesses(tempDir)).toEqual({
       'claude-code': false,
+      deepseek: false,
       codex: false,
       openclaw: false,
       hermes: false
@@ -51,6 +52,7 @@ describe('PATH harness executables', () => {
     for (const command of ['claude', 'codex', 'openclaw', 'hermes']) await addExecutable(command)
     expect(await detectInstalledHarnesses(tempDir)).toEqual({
       'claude-code': true,
+      deepseek: true,
       codex: true,
       openclaw: true,
       hermes: true

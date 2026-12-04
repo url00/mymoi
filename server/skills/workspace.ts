@@ -10,7 +10,12 @@ import { withSkillLock } from './lock'
 const SKILL_NAME = 'moi-workspace'
 
 export function usesSharedWorkspaceSkill(harness?: HarnessType): boolean {
-  return harness === undefined || harness === 'claude-code' || harness === 'codex'
+  return (
+    harness === undefined ||
+    harness === 'claude-code' ||
+    harness === 'codex' ||
+    harness === 'deepseek'
+  )
 }
 
 async function entryAt(path: string) {

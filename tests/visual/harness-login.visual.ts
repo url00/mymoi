@@ -1,7 +1,7 @@
-import { expect } from '@uiverify/bun'
+import { expect, takeSnapshot } from '@uiverify/bun'
 import type { ClientAppConfig, HarnessStatuses } from '@/lib/types'
 import type { Identity } from '@/client/features/identity/types'
-import { suite } from './fixtures'
+import { HARNESSES, suite } from './fixtures'
 
 const { test } = suite(import.meta.path)
 
@@ -37,6 +37,7 @@ for (const type of ['claude-code', 'codex'] as const) {
         } satisfies ClientAppConfig,
         '/api/settings': { showOnboarding: true, autoUpdateSkills: false },
         '/api/harnesses/status': {
+          deepseek: { availability: { status: 'unavailable', reason: 'Add DEEPSEEK_API_KEY' } },
           openclaw: { availability: { status: 'unavailable', reason: 'Not installed' } },
           hermes: { availability: { status: 'unavailable', reason: 'Not installed' } },
           'claude-code': {
@@ -62,3 +63,24 @@ for (const type of ['claude-code', 'codex'] as const) {
     }
   )
 }
+
+test(
+  'DeepSeek setup explains API key configuration',
+  async page => {
+    await page.goto('/#/onboarding')
+    await page.getByRole('button', { name: /DeepSeek/ }).click()
+    await expect(page.getByText('DeepSeek uses Claude Code', { exact: false })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Get a DeepSeek API key' })).toBeVisible()
+    await takeSnapshot('DeepSeek setup')
+  },
+  {
+    viewports: { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } },
+    api: {
+      '/api/settings': { showOnboarding: true, autoUpdateSkills: false },
+      '/api/harnesses/status': {
+        ...HARNESSES,
+        deepseek: { availability: { status: 'unavailable', reason: 'Add DEEPSEEK_API_KEY' } }
+      }
+    }
+  }
+)

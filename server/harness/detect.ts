@@ -19,11 +19,18 @@ import { type OpenClawAgent, discoverOpenClawAgents } from './openclaw/discovery
 
 // Harness names accepted by `--harness`, in the order they are listed to the
 // user. Detection order is separate (see detectHarness).
-export const HARNESS_TYPES: readonly HarnessType[] = ['claude-code', 'codex', 'hermes', 'openclaw']
+export const HARNESS_TYPES: readonly HarnessType[] = [
+  'claude-code',
+  'codex',
+  'deepseek',
+  'hermes',
+  'openclaw'
+]
 
 export const harnessLabel: Record<HarnessType, string> = {
   'claude-code': 'Claude Code',
   codex: 'Codex',
+  deepseek: 'DeepSeek',
   hermes: 'Hermes',
   openclaw: 'OpenClaw'
 }

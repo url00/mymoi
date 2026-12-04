@@ -10,6 +10,11 @@ export const HARNESS_INSTRUCTIONS: Record<HarnessType, HarnessInstruction> = {
     reason: 'Run in terminal to install Claude:',
     command: 'curl -fsSL https://claude.ai/install.sh | bash'
   },
+  deepseek: {
+    reason:
+      'Install Claude Code to run DeepSeek, then add DEEPSEEK_API_KEY in workspace environment settings:',
+    command: 'curl -fsSL https://claude.ai/install.sh | bash'
+  },
   codex: {
     reason: 'Run in terminal to install ChatGPT:',
     command: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh'

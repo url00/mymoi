@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import * as sdk from '@anthropic-ai/claude-agent-sdk'
 import type { Options, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 
+import { harnessFor } from '../registry'
+const deepseekHarness = harnessFor('deepseek')
+import { claudeCodeHarness } from './index'
 import * as state from '../../state'
 import * as workspaceEnv from '../../workspaces/env'
 import * as sessionConfig from '../../sessions/config'
@@ -664,4 +667,38 @@ test('text-attachment-only sends reach Claude and publish a labelled chip', asyn
       turn: expect.objectContaining({ parts: [{ type: 'text-attachment', ...textAttachments[0] }] })
     })
   )
+})
+
+test('DeepSeek sends and resumes through the SDK with workspace credentials and selected models', async () => {
+  spyOn(workspaceEnv, 'resolveWorkspaceEnv').mockResolvedValue({
+    DEEPSEEK_API_KEY: 'workspace-test-key'
+  })
+  await deepseekHarness.sendMessage({ ...input, model: undefined, isNew: true, stream: true })
+  await until(() => drivers[0]?.inputs.length === 1)
+  const first = drivers[0]!
+  expect(first.options.model).toBe('deepseek-flash[1m]')
+  expect(first.options.env?.ANTHROPIC_AUTH_TOKEN).toBe('workspace-test-key')
+  expect(first.options.env?.ANTHROPIC_BASE_URL).toBe('https://api.deepseek.com/anthropic')
+  expect(first.options.includePartialMessages).toBe(true)
+  expect(first.options.settings).toEqual({ fastMode: false })
+  expect(deepseekHarness.activeSessions()).toHaveLength(1)
+  expect(claudeCodeHarness.activeSessions()).toHaveLength(0)
+  first.emit(result)
+  await until(() => deepseekHarness.activeSessions().length === 0)
+  await deepseekHarness.sendMessage({
+    ...input,
+    content: 'Continue',
+    model: 'deepseek-v4-pro',
+    stream: true
+  })
+  await until(() => first.inputs.length === 2)
+  expect(first.models).toEqual(['deepseek-v4-pro'])
+  first.emit(result)
+  await until(() => deepseekHarness.activeSessions().length === 0)
+  killWorkspaceSessions(input.workspacePath)
+  await deepseekHarness.sendMessage({ ...input, model: 'deepseek-v4-pro' })
+  await until(() => drivers.length === 2)
+  expect(drivers[1]!.options.resume).toBe('session-1')
+  expect(drivers[1]!.options.env?.ANTHROPIC_AUTH_TOKEN).toBe('workspace-test-key')
+  expect(titles.generateClaudeSessionTitle).not.toHaveBeenCalled()
 })

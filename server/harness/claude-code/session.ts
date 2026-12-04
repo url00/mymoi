@@ -38,7 +38,14 @@ import { requireHarnessExecutable } from '../executable'
 import type { SendMessageInput } from '../types'
 
 // Claude supports only the original two speed modes.
-type ClaudeSendMessageInput = Omit<SendMessageInput, 'speedMode'> & { fastMode: boolean }
+export type ClaudeRuntime = {
+  environment: (env: Record<string, string | undefined>) => Record<string, string | undefined>
+  inlineImages?: boolean
+}
+type ClaudeSendMessageInput = Omit<SendMessageInput, 'speedMode'> & {
+  fastMode: boolean
+  runtime?: ClaudeRuntime
+}
 
 // Media types Claude vision accepts; uploads.ts guarantees every image upload is
 // normalized to one of these, so the cast on `media_type` below is sound.
@@ -98,6 +105,7 @@ type PendingMessage = {
 // This queue outlives its subprocess. Register it before any async setup so
 // concurrent first sends share one session, including across temp-id renames.
 type SessionMessages = {
+  provider: 'claude-code' | 'deepseek'
   workspaceId: string
   workspacePath: string
   sessionId: string
@@ -170,13 +178,14 @@ function liveKey(workspaceId: string, sessionId: string): string {
 }
 
 // Non-idle sessions across all workspaces, for the status snapshot.
-export function getCCActiveSessions(): {
+export function getCCActiveSessions(provider?: 'claude-code' | 'deepseek'): {
   workspaceId: string
   sessionId: string
   activity: SessionActivity
 }[] {
   const out: { workspaceId: string; sessionId: string; activity: SessionActivity }[] = []
   for (const messages of messageQueues.values()) {
+    if (provider && messages.provider !== provider) continue
     const activity = messageActivity(messages)
     if (activity !== 'idle') {
       out.push({ workspaceId: messages.workspaceId, sessionId: messages.sessionId, activity })
@@ -600,6 +609,7 @@ function createLiveSession(input: {
   // Resolved workspace env, fixed for the lifetime of the subprocess.
   workspaceEnv: Record<string, string>
   sessionTitleSource: string | undefined
+  runtime?: ClaudeRuntime
 }): LiveSession {
   evictIfNeeded()
 
@@ -630,7 +640,14 @@ function createLiveSession(input: {
     settingSources: ['user', 'project'],
     // MOI_AGENT marks every shell this session spawns as agent-driven (the
     // moi CLI reads it — see agent-caller.ts), surviving the CLAUDECODE strip.
-    env: { ...process.env, ...input.workspaceEnv, CLAUDECODE: undefined, MOI_AGENT: '1' },
+    env: {
+      ...(input.runtime?.environment({ ...process.env, ...input.workspaceEnv }) ?? {
+        ...process.env,
+        ...input.workspaceEnv
+      }),
+      CLAUDECODE: undefined,
+      MOI_AGENT: '1'
+    },
     stderr: (data: string) => console.error('[SDK stderr]', data)
   }
   if (!input.isNew) options.resume = input.sessionId
@@ -675,12 +692,21 @@ function createLiveSession(input: {
 
 // Accept immediately, but keep the prompt and its settings in Moi until its
 // turn starts. The returned promise settles when the message reaches the SDK.
-export async function sendCCMessage(incoming: SendMessageInput): Promise<void> {
+export async function sendCCMessage(
+  incoming: SendMessageInput,
+  runtime?: ClaudeRuntime
+): Promise<void> {
   const input: ClaudeSendMessageInput = {
     ...incoming,
+    runtime,
     fastMode: incoming.speedMode === 'fast'
   }
-  const prepared = prepareAttachmentMessage(input.workspaceId, input.content, input.attachments)
+  const prepared = prepareAttachmentMessage(
+    input.workspaceId,
+    input.content,
+    input.attachments,
+    runtime?.inlineImages
+  )
   if (!prepared.text) return
   const { content: userContent, parts } = buildUserMessage(prepared)
   // Keep context in its own block: the SDK skips tag-leading blocks when
@@ -698,6 +724,7 @@ export async function sendCCMessage(incoming: SendMessageInput): Promise<void> {
   let messages = messageQueues.get(key)
   if (!messages) {
     messages = {
+      provider: runtime ? 'deepseek' : 'claude-code',
       workspaceId: input.workspaceId,
       workspacePath: input.workspacePath,
       sessionId: aliases.get(recKey(input.workspaceId, input.sessionId)) ?? input.sessionId,
@@ -789,7 +816,8 @@ async function dispatchNextMessage(messages: SessionMessages): Promise<void> {
         fastMode: input.fastMode,
         stream,
         workspaceEnv,
-        sessionTitleSource: isNew ? message.titleSource : undefined
+        sessionTitleSource: isNew && !input.runtime ? message.titleSource : undefined,
+        runtime: input.runtime
       })
     } else {
       clearIdle(s)

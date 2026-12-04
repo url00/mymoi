@@ -1,3 +1,4 @@
+import { AgentPicker } from './agent-picker'
 import { useWorkspaceState } from '@/client/features/workspace/workspace-state'
 import { type ComponentProps, type ReactNode, memo, useState } from 'react'
 
@@ -369,7 +370,7 @@ export const ModelPicker = memo(function ModelPicker({ sessionId }: ModelPickerP
   }
 
   const model = resolveSelectedModel(models, selectedModel, defaultEntry?.resolvedModel)
-  if (!model) return null
+  if (!model) return <AgentPicker />
   const effortLevels = model.supportsEffort ? (model.supportedEffortLevels ?? []) : []
   const currentEffort = resolveDisplayedEffort(effortLevels, selectedEffort, model.defaultEffort)
   const showEffort = hasEffortChoice(effortLevels) && currentEffort !== undefined
@@ -377,6 +378,7 @@ export const ModelPicker = memo(function ModelPicker({ sessionId }: ModelPickerP
 
   return (
     <div className="flex min-w-0 items-center gap-1">
+      <AgentPicker />
       <ModelDropdown
         current={model.value}
         model={model}

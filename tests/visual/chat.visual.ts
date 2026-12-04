@@ -1,7 +1,7 @@
 import type { WorkspaceState } from '@/lib/types'
 import { expect, takeSnapshot } from '@uiverify/bun'
 
-import { HARNESSES, suite, WORKSPACE } from './fixtures'
+import { API, HARNESSES, suite, WORKSPACE } from './fixtures'
 
 const { describe, test } = suite(import.meta.path)
 const WORKSPACE_PAGE = `/#/workspace/${WORKSPACE}`
@@ -140,4 +140,53 @@ test(
     await expect(page.getByRole('button', { name: 'Dock chat', exact: true })).not.toBeVisible()
   },
   { viewports: { '': { width: 1280, height: 900 } } }
+)
+
+test(
+  'DeepSeek is selectable from the chat box',
+  async page => {
+    await page.addInitScript(() =>
+      sessionStorage.setItem(
+        'moi:workspace-session',
+        JSON.stringify({ state: { workspaces: { northwind: { chatOpen: true } } }, version: 0 })
+      )
+    )
+    let chosen = ''
+    await page.route(`**/api/workspaces/${WORKSPACE}/harness`, async route => {
+      if (route.request().method() === 'PATCH') {
+        chosen = 'deepseek'
+        return route.fulfill({ json: { id: WORKSPACE, harness: chosen } })
+      }
+      return route.fulfill({
+        json:
+          chosen === 'deepseek'
+            ? {
+                harness: 'deepseek',
+                supportsStreaming: true,
+                supportsArchiving: true,
+                availability: { status: 'available' },
+                models: [
+                  { value: 'deepseek-flash[1m]', displayName: 'DeepSeek Flash' },
+                  { value: 'deepseek-v4-pro', displayName: 'DeepSeek V4 Pro' }
+                ]
+              }
+            : API[`/api/workspaces/${WORKSPACE}/harness`]
+      })
+    })
+    await page.goto(WORKSPACE_PAGE)
+    await page.getByRole('button', { name: 'Workspace agent: Claude', exact: true }).click()
+    await expect(page.getByRole('menuitemradio', { name: 'DeepSeek', exact: true })).toBeVisible()
+    await takeSnapshot('chat agent choices')
+    await page.getByRole('menuitemradio', { name: 'DeepSeek', exact: true }).click()
+    await expect(
+      page.getByRole('button', { name: 'Model: DeepSeek Flash', exact: true })
+    ).toBeVisible()
+    expect(chosen).toBe('deepseek')
+    await page.getByRole('button', { name: 'Model: DeepSeek Flash', exact: true }).click()
+    await expect(
+      page.getByRole('menuitemradio', { name: 'DeepSeek V4 Pro', exact: true })
+    ).toBeVisible()
+    await takeSnapshot('DeepSeek chat models')
+  },
+  { viewports: { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } } }
 )

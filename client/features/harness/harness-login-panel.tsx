@@ -52,6 +52,32 @@ export function HarnessLoginPanel({
   }
 
   function renderContent() {
+    if (harness === 'deepseek' && !connected) {
+      return (
+        <div className="mt-4 flex flex-col items-center gap-4">
+          <p className="text-sm text-muted-foreground">
+            DeepSeek uses Claude Code for tools and a DeepSeek API key for model access. Install
+            Claude Code, set DEEPSEEK_API_KEY in the environment that starts Moi, then restart Moi.
+            For an existing workspace, add the key in workspace environment settings.
+          </p>
+          <a
+            href="https://platform.deepseek.com/api_keys"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: 'secondary' })}
+          >
+            Get a DeepSeek API key
+          </a>
+          <Button
+            variant="secondary"
+            disabled={auth.isFetching || retry.isPending}
+            onClick={() => retry.mutate()}
+          >
+            Check again
+          </Button>
+        </div>
+      )
+    }
     if (checkError && !needsInstall && !installing) {
       return (
         <LoginCheckError

@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { IconDots } from '@tabler/icons-react'
 
 import claudeIcon from '@/client/assets/claude.svg'
+import deepseekIcon from '../../assets/deepseek.svg'
 import hermesIcon from '@/client/assets/hermes.png'
 import openaiIcon from '@/client/assets/openai.svg'
 import openclawIcon from '@/client/assets/openclaw.svg'
@@ -14,6 +15,7 @@ export const harnessIcon: Record<HarnessType, string> = {
   'claude-code': claudeIcon,
   openclaw: openclawIcon,
   codex: openaiIcon,
+  deepseek: deepseekIcon,
   hermes: hermesIcon
 }
 

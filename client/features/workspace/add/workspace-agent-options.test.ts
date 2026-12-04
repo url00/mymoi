@@ -8,9 +8,10 @@ import {
 import type { HarnessInstallations } from '@/lib/types'
 
 describe('create workspace agent options', () => {
-  for (let mask = 0; mask < 16; mask++) {
+  for (let mask = 0; mask < 32; mask++) {
     const installed: HarnessInstallations = {
       'claude-code': Boolean(mask & 1),
+      deepseek: Boolean(mask & 16),
       codex: Boolean(mask & 2),
       openclaw: Boolean(mask & 4),
       hermes: Boolean(mask & 8)
@@ -20,6 +21,7 @@ describe('create workspace agent options', () => {
       expect(options.map(option => option.harness)).toEqual([
         'claude-code',
         'codex',
+        'deepseek',
         ...(installed.openclaw ? ['openclaw' as const] : []),
         ...(installed.hermes ? ['hermes' as const] : [])
       ])
@@ -27,6 +29,9 @@ describe('create workspace agent options', () => {
         !installed['claude-code']
       )
       expect(options.find(option => option.harness === 'codex')?.disabled).toBe(!installed.codex)
+      expect(options.find(option => option.harness === 'deepseek')?.disabled).toBe(
+        !installed.deepseek
+      )
       for (const harness of ['openclaw', 'hermes'] as const) {
         if (installed[harness])
           expect(options.find(option => option.harness === harness)).toMatchObject({
@@ -35,7 +40,13 @@ describe('create workspace agent options', () => {
           })
       }
       expect(resolveWorkspaceHarnessSelection(options, 'claude-code')).toBe(
-        installed['claude-code'] ? 'claude-code' : installed.codex ? 'codex' : undefined
+        installed['claude-code']
+          ? 'claude-code'
+          : installed.codex
+            ? 'codex'
+            : installed.deepseek
+              ? 'deepseek'
+              : undefined
       )
     })
   }
@@ -43,28 +54,32 @@ describe('create workspace agent options', () => {
   test('provides install instructions for missing primary agents', () => {
     const options = getWorkspaceAgentOptions({
       'claude-code': false,
+      deepseek: false,
       codex: false,
       openclaw: false,
       hermes: false
     })
     expect(options.map(option => option.disabledReason)).toEqual([
       'Run in terminal to install Claude:',
-      'Run in terminal to install ChatGPT:'
+      'Run in terminal to install ChatGPT:',
+      'Install Claude Code to run DeepSeek, then add DEEPSEEK_API_KEY in workspace environment settings:'
     ])
     expect(options.map(option => option.disabledCommand)).toEqual([
       'curl -fsSL https://claude.ai/install.sh | bash',
-      'curl -fsSL https://chatgpt.com/codex/install.sh | sh'
+      'curl -fsSL https://chatgpt.com/codex/install.sh | sh',
+      'curl -fsSL https://claude.ai/install.sh | bash'
     ])
   })
 
   test('uses only installation flags to enable primary agents', () => {
     const options = getWorkspaceAgentOptions({
       'claude-code': true,
+      deepseek: true,
       codex: true,
       openclaw: true,
       hermes: true
     })
-    expect(options.map(option => option.disabled)).toEqual([false, false, true, true])
+    expect(options.map(option => option.disabled)).toEqual([false, false, false, true, true])
   })
 
   test('waits for installation data before showing cards', () => {
@@ -73,9 +88,10 @@ describe('create workspace agent options', () => {
 })
 
 describe('import workspace agent options', () => {
-  for (let mask = 0; mask < 16; mask++) {
+  for (let mask = 0; mask < 32; mask++) {
     const installed: HarnessInstallations = {
       'claude-code': Boolean(mask & 1),
+      deepseek: Boolean(mask & 16),
       codex: Boolean(mask & 2),
       openclaw: Boolean(mask & 4),
       hermes: Boolean(mask & 8)
@@ -110,6 +126,7 @@ describe('import workspace agent options', () => {
   test.each(['openclaw', 'hermes'] as const)('only enables %s for folders it owns', harness => {
     const installed: HarnessInstallations = {
       'claude-code': true,
+      deepseek: true,
       codex: true,
       openclaw: true,
       hermes: true
@@ -136,6 +153,7 @@ describe('import workspace agent options', () => {
   test('preserves a detected selection or falls back when it is no longer installed', () => {
     const installed: HarnessInstallations = {
       'claude-code': true,
+      deepseek: true,
       codex: true,
       openclaw: false,
       hermes: false
@@ -163,6 +181,7 @@ describe('workspace agent preselection', () => {
   const statuses: HarnessStatuses = {
     'claude-code': { availability: { status: 'available' } },
     codex: { availability: { status: 'available' } },
+    deepseek: { availability: { status: 'available' } },
     openclaw: { availability: { status: 'available' } },
     hermes: { availability: { status: 'available' } }
   }

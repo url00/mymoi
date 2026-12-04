@@ -10,6 +10,9 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { api } from './index'
 import { claudeCodeHarness } from '../harness/claude-code'
 import { codexHarness } from '../harness/codex'
+import { harnessFor } from '../harness/registry'
+const deepseekHarness = harnessFor('deepseek')
+const originalDeepseekAvailability = deepseekHarness.availability
 
 const originalClaudeAvailability = claudeCodeHarness.availability
 const originalCodexAvailability = codexHarness.availability
@@ -17,11 +20,13 @@ const originalCodexAvailability = codexHarness.availability
 beforeEach(() => {
   claudeCodeHarness.availability = async () => ({ status: 'available' })
   codexHarness.availability = async () => ({ status: 'available' })
+  deepseekHarness.availability = async () => ({ status: 'available' })
 })
 
 afterEach(() => {
   claudeCodeHarness.availability = originalClaudeAvailability
   codexHarness.availability = originalCodexAvailability
+  deepseekHarness.availability = originalDeepseekAvailability
 })
 
 function createWorkspace(type: unknown) {
@@ -97,7 +102,8 @@ test('creation uses a unique slug for the ID and folder while preserving the dis
       ['claude-code', 'my-workspace-2', undefined],
       ['codex', 'cafe-research', 'Café / Research'],
       ['codex', 'cafe-research-2', 'Café / Research'],
-      ['codex', 'create-2', 'Create']
+      ['codex', 'create-2', 'Create'],
+      ['deepseek', 'deepseek-project', 'DeepSeek project']
     ] as const) {
       const response = await api.request('/api/workspaces/create', {
         method: 'POST',

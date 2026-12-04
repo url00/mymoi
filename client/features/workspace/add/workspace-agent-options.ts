@@ -10,6 +10,7 @@ type WorkspaceAgentConfig = {
 const workspaceAgents: Record<HarnessType, WorkspaceAgentConfig> = {
   'claude-code': { importOnly: false },
   codex: { importOnly: false },
+  deepseek: { importOnly: false },
   openclaw: { importOnly: true },
   hermes: { importOnly: true }
 }
@@ -23,8 +24,11 @@ export function getWorkspaceAgentOptions(
 ): WorkspaceAgentOption[] {
   if (!statuses) return []
   const installed = (harness: HarnessType) => {
-    const availability = statuses[harness].availability
-    return availability.status !== 'unavailable' || availability.code !== 'not-installed'
+    const availability = statuses[harness]?.availability
+    return (
+      availability !== undefined &&
+      (availability.status !== 'unavailable' || availability.code !== 'not-installed')
+    )
   }
   return HARNESS_ORDER.filter(
     harness => installed(harness) || !workspaceAgents[harness].importOnly

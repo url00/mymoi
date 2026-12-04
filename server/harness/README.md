@@ -209,6 +209,22 @@ supported permission requests. Command-approval UI, native question forms, and
 MCP elicitation are not implemented. See [Codex harness notes](codex/NOTES.md)
 for module ownership, ordering rules, runtime diagnostics, and boundaries.
 
+**DeepSeek — supported through Claude Code.** A separate `deepseek` harness
+uses the [official Anthropic-compatible integration](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/).
+Install Claude Code and add `DEEPSEEK_API_KEY` in workspace environment settings,
+or in the environment that starts Moi. Onboarding discovery requires the latter
+because no workspace exists yet. An API key is separate from a Claude subscription.
+Select DeepSeek when creating/importing a workspace, from workspace settings, or
+from the chat composer's agent selector. Changing the agent in chat changes the
+workspace agent and starts a fresh chat selection; it is blocked during active runs.
+The model picker offers DeepSeek Flash and DeepSeek V4 Pro. Provider URL, credentials,
+and model aliases apply only to the DeepSeek subprocess, including subagents and
+onboarding actions. Keys are never sent to the browser. Claude Code owns durable
+history and tools, so switching between Claude and DeepSeek retains the same local
+SDK history. DeepSeek uses first-message chat titles instead of Claude's background
+title generator. Images are delivered as file paths; no inline vision is advertised.
+The connector catalog is not probed through the Claude-only metadata process.
+
 ### Authentication and readiness
 
 `auth.ts` owns cached readiness checks and one active login per harness.

@@ -36,7 +36,15 @@ export function canReadTool(
   )
 }
 
-async function claudeAction(input: ActionExecution): Promise<unknown> {
+type ClaudeActionRuntime = {
+  environment: (env: Record<string, string | undefined>) => Record<string, string | undefined>
+  model: string
+}
+
+async function claudeAction(
+  input: ActionExecution,
+  runtime?: ClaudeActionRuntime
+): Promise<unknown> {
   const controller = new AbortController()
   const abort = () => controller.abort()
   input.signal.addEventListener('abort', abort, { once: true })
@@ -47,6 +55,7 @@ async function claudeAction(input: ActionExecution): Promise<unknown> {
       prompt: input.prompt,
       options: {
         ...actionModels[input.model],
+        ...(runtime ? { model: runtime.model } : {}),
         cwd: input.cwd,
         abortController: controller,
         persistSession: false,
@@ -54,7 +63,7 @@ async function claudeAction(input: ActionExecution): Promise<unknown> {
         pathToClaudeCodeExecutable: requireHarnessExecutable('claude-code'),
         spawnClaudeCodeProcess: claudeCodeSpawn(),
         settingSources: [],
-        env: { ...process.env, CLAUDECODE: undefined },
+        env: { ...(runtime?.environment(process.env) ?? process.env), CLAUDECODE: undefined },
         outputFormat: { type: 'json_schema', schema: input.resultSchema },
         mcpServers: input.progressUrl
           ? {
@@ -117,7 +126,8 @@ async function claudeAction(input: ActionExecution): Promise<unknown> {
 }
 
 export async function runClaudeAction<TResult, TProgress = never>(
-  input: HarnessActionInput<TResult, TProgress>
+  input: HarnessActionInput<TResult, TProgress>,
+  runtime?: ClaudeActionRuntime
 ): Promise<TResult> {
-  return executeHarnessAction(input, claudeAction)
+  return executeHarnessAction(input, execution => claudeAction(execution, runtime))
 }

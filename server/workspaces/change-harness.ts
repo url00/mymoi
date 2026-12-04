@@ -35,8 +35,8 @@ export async function changeWorkspaceHarness(ws: WorkspaceEntry, next: HarnessTy
     const previousHarness = current.harness ?? 'claude-code'
     const harness = harnessFor(current)
     if (
-      !['claude-code', 'codex'].includes(previousHarness) ||
-      !['claude-code', 'codex'].includes(next)
+      !['claude-code', 'codex', 'deepseek'].includes(previousHarness) ||
+      !['claude-code', 'codex', 'deepseek'].includes(next)
     )
       throw new HarnessTransitionError('This workspace’s agent cannot be changed')
     if (next === previousHarness) {
