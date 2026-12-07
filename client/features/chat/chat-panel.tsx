@@ -33,6 +33,7 @@ import { ChatEmptyState, resolveChatEmptyState } from './messages/chat-empty-sta
 import { ChatSelector } from './sessions/chat-selector'
 import { useWorkspaceSessions } from './sessions/api'
 import { TurnView } from './messages/turn-view'
+import { sendMessage } from './connection/chat-connection'
 import { Button } from '@/client/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/client/components/ui/tooltip'
 import { cn } from '@/client/lib/cn'
@@ -260,7 +261,19 @@ export function ChatPanel({
             {showTranscript &&
               timeline.map(item =>
                 item.kind === 'notice' ? (
-                  <ChatNoticeRow key={`notice:${item.notice.id}`} notice={item.notice} />
+                  <ChatNoticeRow
+                    key={`notice:${item.notice.id}`}
+                    notice={item.notice}
+                    onDecision={allow =>
+                      sendMessage({
+                        type: 'mcp-approval',
+                        workspaceId,
+                        sessionId: effectiveSessionId,
+                        requestId: item.notice.id,
+                        allow
+                      })
+                    }
+                  />
                 ) : (
                   <TurnView
                     key={item.turn.id}
@@ -328,13 +341,51 @@ export function ChatPanel({
   )
 }
 
-type ChatNoticeRowProps = { notice: SystemNotice }
+type ChatNoticeRowProps = { notice: SystemNotice; onDecision?: (allow: boolean) => void }
 
 // A quiet, centered one-liner marking a session event (context compacted,
 // model changed) at its place in the transcript. Kinds without designed copy
 // render nothing (see chatNoticeLabel). Exported for the /dev/chat-states
 // catalog.
-export function ChatNoticeRow({ notice }: ChatNoticeRowProps) {
+export function ChatNoticeRow({ notice, onDecision }: ChatNoticeRowProps) {
+  if (notice.kind === 'mcp-approval')
+    return (
+      <section
+        aria-label="MCP tool approval"
+        className="space-y-2 rounded-md border border-border p-3 text-sm"
+      >
+        <p className="font-medium">{notice.server} · Tool approval</p>
+        <p className="break-words">{notice.message}</p>
+        {notice.details && (
+          <pre className="max-h-48 overflow-auto text-xs break-all whitespace-pre-wrap">
+            {notice.details}
+          </pre>
+        )}
+        {notice.status === 'pending' ? (
+          <div className="flex gap-2">
+            <Button size="sm" disabled={!onDecision} onClick={() => onDecision?.(true)}>
+              Allow once
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!onDecision}
+              onClick={() => onDecision?.(false)}
+            >
+              Decline
+            </Button>
+          </div>
+        ) : (
+          <p>
+            {
+              { allowed: 'Allowed once', declined: 'Declined', closed: 'Request closed' }[
+                notice.status
+              ]
+            }
+          </p>
+        )}
+      </section>
+    )
   const label = chatNoticeLabel(notice)
   if (!label) return null
   return (

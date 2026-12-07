@@ -21,7 +21,12 @@ import {
 } from './adapter'
 import type { WorkspaceActivityPreview } from '../types'
 import { findHarnessExecutable, requireHarnessExecutable } from '../executable'
-import { createCodexTransport, type Json, type NotificationListener } from './transport'
+import {
+  createCodexTransport,
+  type Json,
+  type ApprovalListener,
+  type NotificationListener
+} from './transport'
 import { readCodexPages } from './pagination'
 import { listCodexThreads } from './thread-list'
 import { agentCommand } from '../../agent-launcher'
@@ -51,6 +56,7 @@ export function getCodexProcessInfo(workspacePath: string): Promise<CodexProcess
 }
 
 export type CodexClient = {
+  onApproval?: (listener: ApprovalListener) => () => void
   rpc: <T>(method: string, params?: Json, options?: { timeoutMs?: number }) => Promise<T>
   onNotification: (l: NotificationListener) => () => void
   isAlive: () => boolean
@@ -171,6 +177,7 @@ async function startClient(workspacePath?: string): Promise<ClientRecord> {
 
   const client: CodexClient = {
     rpc: transport.rpc,
+    onApproval: transport.onApproval,
     onNotification: transport.onNotification,
     isAlive: transport.isAlive,
     workspacePath: cwd,

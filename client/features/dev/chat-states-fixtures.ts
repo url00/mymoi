@@ -634,7 +634,18 @@ export const conversationTurns: Turn[] = [
   nowCluster
 ]
 
-export const conversationNotices: SystemNotice[] = [modelChangeNotice, compactNotice]
+export const conversationNotices: SystemNotice[] = [
+  modelChangeNotice,
+  compactNotice,
+  {
+    id: 'approval-example',
+    kind: 'mcp-approval',
+    server: 'Wrike',
+    message: 'Allow Wrike to update this task?',
+    at: compactNotice.at,
+    status: 'pending'
+  }
+]
 
 // TOC jump targets: anchor slug + label, keyed by the timeline item (turn or
 // notice) id the anchor should sit before. Merged runs keep their FIRST

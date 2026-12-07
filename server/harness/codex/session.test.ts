@@ -9,6 +9,7 @@ import { getCodexAuthReadiness } from './auth'
 import { addUpload } from '../../uploads'
 import * as clients from './client'
 import {
+  answerCodexApproval,
   ensureCodexSessionLive,
   getCodexActiveSessions,
   getLiveCodexEvents,
@@ -100,6 +101,45 @@ function texts(events: StreamEvent[]) {
 }
 
 describe('Codex live session lifecycle', () => {
+  test('routes an approval to its originating chat and consumes the decision once', async () => {
+    const f = fixture()
+    let prompt: Parameters<NonNullable<clients.CodexClient['onApproval']>>[0] | undefined
+    f.client.onApproval = listener => {
+      prompt = listener
+      return () => {
+        prompt = undefined
+      }
+    }
+    await f.send()
+    const answers: boolean[] = []
+    expect(
+      prompt?.(
+        'native',
+        {
+          threadId: f.input.sessionId,
+          turnId: 'turn-1',
+          serverName: 'wrike',
+          message: 'Update task?',
+          _meta: { tool_params: { itemIds: ['task'] } }
+        },
+        allow => answers.push(allow)
+      )
+    ).toBe(true)
+    const event = f.events().findLast(e => e.kind === 'notice' && e.notice.kind === 'mcp-approval')
+    if (event?.kind !== 'notice' || event.notice.kind !== 'mcp-approval')
+      throw new Error('Missing approval')
+    const { id } = event.notice
+    answerCodexApproval(f.input.workspaceId, 'another-chat', id, true)
+    expect(answers).toEqual([])
+    answerCodexApproval(f.input.workspaceId, f.input.sessionId, id, false)
+    answerCodexApproval(f.input.workspaceId, f.input.sessionId, id, true)
+    expect(answers).toEqual([false])
+    expect(f.events()).toContainEqual({
+      kind: 'notice',
+      notice: { ...event.notice, status: 'declined' }
+    })
+  })
+
   test.each(['error', 'turn/completed'])(
     '%s auth failure publishes login-required despite cached account metadata',
     async method => {

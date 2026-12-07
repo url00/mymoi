@@ -153,6 +153,15 @@ export type SessionSnapshot = {
 }
 
 export type SystemNotice =
+  | {
+      id: string
+      kind: 'mcp-approval'
+      at: string
+      server: string
+      message: string
+      details?: string
+      status: 'pending' | 'allowed' | 'declined' | 'closed'
+    }
   | { id: string; kind: 'warning'; at: string; message: string }
   | {
       id: string

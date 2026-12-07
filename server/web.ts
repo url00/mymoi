@@ -12,6 +12,7 @@ import index from '../client/index.html'
 import devSandbox from '../client/dev/index.html'
 import { api } from './api'
 import { getAppConfig } from './app-config'
+import { answerCodexApproval } from './harness/codex/session'
 import { harnessStore } from './harness/auth'
 import { PORT } from './constants'
 import { control } from './control'
@@ -67,6 +68,8 @@ function isClientMessage(value: unknown): value is ClientMessage {
     stream?: unknown
     context?: unknown
     attachments?: unknown
+    requestId?: unknown
+    allow?: unknown
     opId?: unknown
   }
   if (v.type === 'chat')
@@ -82,6 +85,13 @@ function isClientMessage(value: unknown): value is ClientMessage {
       (v.stream === undefined || typeof v.stream === 'boolean') &&
       (v.context === undefined || isMoiContext(v.context)) &&
       (v.attachments === undefined || isMessageAttachments(v.attachments))
+    )
+  if (v.type === 'mcp-approval')
+    return (
+      typeof v.workspaceId === 'string' &&
+      typeof v.sessionId === 'string' &&
+      typeof v.requestId === 'string' &&
+      typeof v.allow === 'boolean'
     )
   if (v.type === 'stop') return typeof v.workspaceId === 'string' && typeof v.sessionId === 'string'
   return false
@@ -287,6 +297,8 @@ export const app = Bun.serve<WsData>({
             }
           })
         }
+        if (data.type === 'mcp-approval')
+          answerCodexApproval(data.workspaceId, data.sessionId, data.requestId, data.allow)
         if (data.type === 'stop') {
           const workspace = await getWorkspace(data.workspaceId)
           void harnessFor(workspace ?? undefined)

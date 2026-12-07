@@ -273,6 +273,13 @@ export type ClientMessage =
       // harness; display paths strip the rendered envelope from bubbles.
       context?: MoiContext
     }
+  | {
+      type: 'mcp-approval'
+      workspaceId: string
+      sessionId: string
+      requestId: string
+      allow: boolean
+    }
   | { type: 'stop'; workspaceId: string; sessionId: string }
 
 // Session details supplied by the agent backend.

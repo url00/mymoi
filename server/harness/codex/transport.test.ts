@@ -32,6 +32,41 @@ function fixture(timeoutMs = 100) {
 }
 
 describe('Codex JSON-RPC transport', () => {
+  test.each([true, false])('waits for an explicit MCP approval decision (%s)', async allow => {
+    const f = fixture()
+    let answer: ((allow: boolean) => void) | undefined
+    f.transport.onApproval((_id, _params, respond) => {
+      answer = respond
+      return true
+    })
+    f.frame({
+      id: 'native-id',
+      method: 'mcpServer/elicitation/request',
+      params: {
+        mode: 'form',
+        threadId: 'thread',
+        serverName: 'wrike',
+        message: 'Allow update?',
+        _meta: { codex_approval_kind: 'mcp_tool_call' },
+        requestedSchema: { type: 'object', properties: {} }
+      }
+    })
+    await Bun.sleep(0)
+    expect(f.writes).toEqual([])
+    answer?.(allow)
+    expect(f.writes).toEqual([
+      {
+        jsonrpc: '2.0',
+        id: 'native-id',
+        result: {
+          action: allow ? 'accept' : 'decline',
+          content: allow ? {} : null
+        }
+      }
+    ])
+    f.end()
+  })
+
   test('handles fragmented UTF-8, batched frames, invalid JSON and a final line without newline', async () => {
     const f = fixture()
     const seen: string[] = []

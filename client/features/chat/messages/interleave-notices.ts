@@ -11,6 +11,8 @@ export type ChatTimelineItem =
 // One-line copy for a notice row; null = this kind does not render in chat.
 export function chatNoticeLabel(notice: SystemNotice): string | null {
   switch (notice.kind) {
+    case 'mcp-approval':
+      return notice.message
     case 'warning':
       return notice.message
     case 'compact':

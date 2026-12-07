@@ -93,6 +93,10 @@ type SessionRecord = {
   refreshSessionsOnTurnComplete: boolean
   sessionTitleSource: string | undefined
   sessionTitleAbort: AbortController | null
+  approvals: Map<
+    string,
+    { nativeId: string | number; finish: (decision: 'allowed' | 'declined' | 'closed') => void }
+  >
   unsubscribe?: () => void
 }
 
@@ -193,7 +197,10 @@ export function getLatestCodexSessionId(workspaceId: string): string | undefined
 function setProcessing(rec: SessionRecord, processing: boolean, turnId: string | null) {
   rec.activeTurnId = turnId
   rec.processing = processing
-  if (!processing) rec.waiting = false
+  if (!processing) {
+    for (const request of rec.approvals.values()) request.finish('closed')
+    rec.waiting = false
+  }
   publishActivity(rec)
 }
 
@@ -518,6 +525,11 @@ function handleNotification(rec: SessionRecord, method: string, params: Record<s
   rec.lastTouched = Date.now()
 
   switch (method) {
+    case 'serverRequest/resolved':
+      for (const request of rec.approvals.values()) {
+        if (request.nativeId === params.requestId) request.finish('closed')
+      }
+      return
     case 'model/rerouted': {
       if (typeof params.toModel !== 'string') return
       rec.model = params.toModel
@@ -800,6 +812,7 @@ function createRecord(input: {
     activity: 'idle',
     stream: false,
     previews: new Map(),
+    approvals: new Map(),
     children: new Map(),
     lastUsage: null,
     usageTurnId: null,
@@ -813,14 +826,57 @@ function createRecord(input: {
     sessionTitleSource: input.sessionTitleSource,
     sessionTitleAbort: null
   }
-  rec.unsubscribe = input.client.onNotification((method, params) =>
+  const unsubscribeApproval = input.client.onApproval?.((nativeId, params, answer) => {
+    if (
+      params.threadId !== rec.sessionId ||
+      (params.turnId && rec.activeTurnId && params.turnId !== rec.activeTurnId)
+    )
+      return false
+    const id = crypto.randomUUID()
+    const meta = params._meta as Record<string, unknown>
+    const notice = {
+      kind: 'mcp-approval' as const,
+      id,
+      at: new Date().toISOString(),
+      server: String(params.serverName),
+      message: String(params.message),
+      details: JSON.stringify(meta.tool_params ?? meta.tool_params_display, null, 2)
+    }
+    rec.approvals.set(id, {
+      nativeId,
+      finish(decision) {
+        if (!rec.approvals.delete(id)) return
+        emitTurnEvent(rec, { kind: 'notice', notice: { ...notice, status: decision } })
+        if (decision !== 'closed') answer(decision === 'allowed')
+      }
+    })
+    emitTurnEvent(rec, { kind: 'notice', notice: { ...notice, status: 'pending' } })
+    return true
+  })
+  const unsubscribeNotifications = input.client.onNotification((method, params) =>
     handleNotification(rec, method, params)
   )
+  rec.unsubscribe = () => {
+    unsubscribeNotifications()
+    unsubscribeApproval?.()
+  }
   sessions.set(recKey(rec.workspaceId, rec.sessionId), rec)
   return rec
 }
 
 // Seed a record's view from a resumed thread payload (turns included).
+export function answerCodexApproval(
+  workspaceId: string,
+  sessionId: string,
+  id: string,
+  allow: boolean
+) {
+  sessions
+    .get(liveKey(workspaceId, sessionId))
+    ?.approvals.get(id)
+    ?.finish(allow ? 'allowed' : 'declined')
+}
+
 function seedFromThread(
   rec: SessionRecord,
   thread: CodexThread,

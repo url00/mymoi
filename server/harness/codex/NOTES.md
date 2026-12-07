@@ -158,7 +158,7 @@ and permission extensions grant the requested network/file-system fields for
 
 Native question forms (`item/tool/requestUserInput`) are not supported and
 receive the same unsupported-method error. Moi does not opt into
-`features.default_mode_request_user_input`. MCP schema/URL elicitation is
+`features.default_mode_request_user_input`. Codex MCP tool approval forms appear in the requesting chat with Allow once and Decline. Other MCP schema/URL elicitation is
 declined with `action: 'decline'`.
 
 ### TODO: restore native question forms

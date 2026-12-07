@@ -13,6 +13,7 @@ describe('Chat', () => {
     'every message and tool state',
     async page => {
       await page.goto(WORKSPACE_PAGE)
+      await expect(page.getByRole('button', { name: 'Allow once' })).toBeVisible()
       await expect(page.getByText('On it — three in flight:')).toBeVisible()
     },
     { viewports: { '': { width: 1280, height: 4400 } } }

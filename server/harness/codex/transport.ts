@@ -16,7 +16,14 @@ export class CodexRpcError extends Error {
   }
 }
 
+export type ApprovalListener = (
+  id: string | number,
+  params: Json,
+  answer: (allow: boolean) => void
+) => boolean
+
 export type CodexTransport = {
+  onApproval: (listener: ApprovalListener) => () => void
   rpc: <T>(method: string, params?: Json, options?: { timeoutMs?: number }) => Promise<T>
   notify: (method: string, params?: Json) => void
   onNotification: (listener: NotificationListener) => () => void
@@ -35,6 +42,7 @@ type TransportOptions = {
 export function createCodexTransport(options: TransportOptions): CodexTransport {
   let alive = true
   let nextId = 1
+  const approvalListeners = new Set<ApprovalListener>()
   const listeners = new Set<NotificationListener>()
   const pending = new Map<
     number,
@@ -131,6 +139,26 @@ export function createCodexTransport(options: TransportOptions): CodexTransport 
           : {}
       if ('id' in msg) {
         if (typeof msg.id !== 'string' && typeof msg.id !== 'number') return
+        const id = msg.id
+        if (
+          msg.method === 'mcpServer/elicitation/request' &&
+          params.mode === 'form' &&
+          (params._meta as Json | null)?.codex_approval_kind === 'mcp_tool_call' &&
+          typeof params.message === 'string' &&
+          typeof params.serverName === 'string' &&
+          (params.requestedSchema as Json | null)?.type === 'object' &&
+          !Object.keys((params.requestedSchema as Json).properties ?? {}).length
+        ) {
+          const answer = (allow: boolean) => {
+            if (alive)
+              send({
+                jsonrpc: '2.0',
+                id,
+                result: { action: allow ? 'accept' : 'decline', content: allow ? {} : null }
+              })
+          }
+          if ([...approvalListeners].some(listener => listener(id, params, answer))) return
+        }
         send({ jsonrpc: '2.0', id: msg.id, ...codexServerRequestResponse(msg.method, params) })
       } else fanout(msg.method, params)
       return
@@ -179,6 +207,10 @@ export function createCodexTransport(options: TransportOptions): CodexTransport 
   return {
     rpc,
     notify: (method, params = {}) => send({ jsonrpc: '2.0', method, params }),
+    onApproval(listener) {
+      approvalListeners.add(listener)
+      return () => approvalListeners.delete(listener)
+    },
     onNotification(listener) {
       listeners.add(listener)
       return () => {
