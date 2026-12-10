@@ -43,6 +43,12 @@ Claude-only config (`.claude/settings.json` hooks, `.claude/launch.json`) stays 
 
 `DESIGN.md` is the canonical design guidance for the main app frontend. Before editing host app UI in `client/` (`*.tsx` or `*.css`), read `DESIGN.md` together with `client/AGENTS.md` and the relevant `.agents/rules/` files. It applies to the app shell, chat, settings, menus, workspace list, tabs, panels, and host widget/view chrome. It does **not** govern workspace widget/view internals or generated applets; use workspace-local design guidance for those.
 
+## Upstream synchronization
+
+Consult [the upstream synchronization ledger](upstream-sync.md) before reviewing upstream changes. Record included, partial, and ignored decisions there once every relevant idea from a commit has been resolved.
+
+Follow the [task workflow](tasks/README.md) for included concepts. Discuss and save an accepted implementation plan in the task folder before starting work. Keep one task in `tasks/doing/` and move it to `tasks/done/` after verification.
+
 ## Tests
 
 Read [TESTING.md](TESTING.md) when deciding what test coverage a change needs.
