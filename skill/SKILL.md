@@ -134,10 +134,10 @@ never from inside `.moi/` itself. You don't pass paths; Moi resolves the workspa
 Use the task-specific sections below for workflow guidance. The CLI will grow over time, so run
 `moi --help` to discover commands and `moi <command> --help` before using an unfamiliar command or option.
 
-- **Develop applets:** `moi check`, `moi bundle`, and `moi refresh`.
+- **Develop applets:** `moi check`, `moi bundle`, and `moi refresh --only <kind>/<id>`.
 - **Call actions:** `moi call-server-fn`.
 - **Debug applets:** `moi debug logs` (see Debugging).
-- **Navigate the workspace:** `moi tabs` and `moi navigate <address>` (see Workspace navigation).
+- **Link to a workspace page:** `moi tabs` lists addresses for chat links.
 - **Customize the workspace:** `moi theme` and `moi config` (see Appearance and settings).
 - **Use workspace env:** `moi env` and `moi env exec` (see Environment and secrets).
 - **Maintain workspace guidance:** `moi skill` (see Keeping this skill current).
@@ -164,7 +164,7 @@ These regular commands work and get forwared to remote: `check`, `bundle`, `call
 except for `moi scratch view`.
 
 These commands run on **your local Moi**: `refresh`, `navigate`, `views create`, `views set`, `env`.
-`moi tabs` lists the remote workspace’s tabs and views. E.g. `navigate` switches the tab ONLY for current user.
+`moi tabs` lists the remote workspace’s tabs and views.
 
 Managing env vars on the remote machine is not yet supported. Tell the user to ask the workspace owner.
 
@@ -192,14 +192,8 @@ Link in chat:
 [Open order](moi:/views/orders?order=o-1024)
 ```
 
-Navigate from the CLI:
-
-```sh
-moi navigate 'moi:/views/orders?order=o-1024'
-```
-
-The CLI moves the most recently focused browser showing this workspace and waits for its URL
-acknowledgement. A timeout may mean navigation happened; inspect the browser before retrying.
+Share a chat link when the user needs to open another page. When an agent calls `moi navigate`,
+the command prints the address for use in a link and leaves the browser where the user is working.
 
 For applet `navigate(url)` and `resolveUrl(url)` usage, see
 [Applet intents](references/INTENTS.md#navigation-and-files).
@@ -379,13 +373,12 @@ Otherwise, start the build in a separate chat by forking the current session:
 moi views create --from-session <session-id> --requirements "<complete requirements>"
 ```
 
-The command returns a permanent `viewId` and opens its view tab before returning.
+The command returns a permanent `viewId` and a `href` that the user can open from chat.
 
 - `mode: "handoff"`: another chat continues the build. Finish this turn with a link such as
   `[Open the view](moi:/views/<viewId>)`.
 - `mode: "in-place"`: no chat was created or attached. Continue the build in this turn using the
   returned id and build instructions.
-- Navigation fails: include the same `[Open the view](moi:/views/<viewId>)` link in your reply.
 
 #### Pending view builds
 
@@ -449,7 +442,7 @@ export async function getGreeting(): Promise<string> {
 ```
 
 The component fetches on mount; after you change underlying data a server fn reads, run
-`moi refresh` to re-pull it without a rebuild.
+`moi refresh --only views/<id>` or `moi refresh --only widgets/<id>` to re-pull it without a rebuild.
 
 It's plain Bun — every Bun API is available with no setup: `bun:sqlite`, `Bun.redis`, `Bun.s3`,
 `Bun.file`, `fetch`, …
@@ -505,15 +498,10 @@ needs another focused check. Do not search for repo tests by default. Run an exi
 `moi call-server-fn` only when the change touches the behavior it covers. If native-app inspection is
 unavailable, keep verification in the browser instead of retrying the unsupported tool.
 
-After the final successful checks, hand off the result according to the task:
-
-- After building or editing a widget, run `moi navigate 'moi:/overview'`.
-- After editing an existing view, run `moi navigate 'moi:/views/<view-id>'`.
-- After a pending view build, keep the current tab open.
-
 Use the chat's owning tab from the hidden context to decide whether a view link is useful.
 In a view's own chat, summarize the result without linking back to that same view. Include
-`moi:/views/<view-id>` links when replying from Overview or pointing to another view.
+`moi:/views/<view-id>` links when replying from Overview or pointing to another view. Use an
+Overview link when replying from another tab about a widget and the user needs to open it.
 
 Keep the final reply brief and user-facing. Do not include file or storage links, file paths, or
 bundle, test, and runtime-log summaries.
@@ -583,4 +571,4 @@ This skill is installed with Moi (via the CLI or the UI) and can fall behind whe
 - **Then** — if you updated, mention it.
 
 <!-- moi skill version marker — read by `moi skill` to detect drift; do not edit by hand -->
-<moi-skill version="0.22.0" />
+<moi-skill version="0.22.1" />

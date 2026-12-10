@@ -14,7 +14,8 @@ Where links are used:
 - Widgets and views: `resolveUrl()` for links, `navigate()` for button actions.
 - Chat messages: Markdown links, such as `[Open event](moi:/views/events?eventId=123)`.
 - Tab bar: return to the last page opened in a tab.
-- CLI: `moi tabs` lists links; `moi navigate '<address>'` opens one.
+- CLI: `moi tabs` lists links. From your terminal, `moi navigate '<address>'` opens one in the
+  most recently focused browser showing the workspace. An agent calling it gets a link to share in chat.
 - Browser address bar: copy, bookmark, or open a page URL.
 
 ## Link types

@@ -1,5 +1,6 @@
 import { defineCommand } from 'citty'
 import { resolve } from 'path'
+import { isAgentCaller } from '../../agent-caller'
 import { CONTROL_URL } from '../../constants'
 import { exitControlUnreachable } from '../control'
 import pc from '../pc'
@@ -66,6 +67,7 @@ const viewsCreate = defineCommand({
         JSON.stringify({
           type: 'view:create',
           path: resolve(args.dir),
+          open: !isAgentCaller(),
           fromSessionId: args['from-session'],
           requirements: args.requirements
         })

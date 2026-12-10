@@ -32,7 +32,8 @@ A view under construction is kept in the visitor's state; its source and build l
 After a successful `moi bundle`, the visitor's CLI asks the local server to clear the views the
 owner now lists as compiled.
 
-Owner build events do not reach visitors; `moi refresh` re-reads the owner's widget and view lists.
+Owner build events do not reach visitors. `moi refresh --only views/<id>` or
+`moi refresh --only widgets/<id>` reloads the named applet and re-reads the owner's applet lists.
 
 ## Routing
 

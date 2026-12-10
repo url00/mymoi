@@ -239,15 +239,69 @@ test('real socket routes isolate shared workspaces, personal state, harness even
     })
     machine!.socket.send(presence)
     one!.socket.send(presence)
+    const secondBrowser = await connect(base + '/api/events')
+    sockets.push(secondBrowser.socket)
+    secondBrowser.socket.send(presence)
     // A local HTTP round trip gives the server time to consume the frames.
     await fetch(`http://127.0.0.1:${port}/api/config`)
+    const runAgent = async (workspace: string, ...args: string[]) => {
+      const cli = Bun.spawn([process.execPath, join(import.meta.dir, '../cli.ts'), ...args], {
+        cwd: workspace,
+        env: {
+          ...process.env,
+          MOI_AGENT: '1',
+          MOI_CONTROL_PORT: String(controlPort)
+        },
+        stdout: 'pipe',
+        stderr: 'pipe'
+      })
+      const [exitCode, stdout, stderr] = await Promise.all([
+        cli.exited,
+        new Response(cli.stdout).text(),
+        new Response(cli.stderr).text()
+      ])
+      return { exitCode, stdout, stderr }
+    }
+    const path = join(root, 'one')
+    const [link, created] = await Promise.all([
+      runAgent(path, 'navigate', 'moi:/overview', '--dir', path),
+      runAgent(path, 'views', 'create', path, '--requirements', 'Build a plan view')
+    ])
+    expect(link.exitCode).toBe(0)
+    expect(link.stdout.trim()).toBe('moi:/overview')
+    expect(created.exitCode).toBe(0)
+    const view = JSON.parse(created.stdout)
+    expect(view).toMatchObject({ ok: true, mode: 'in-place', href: `moi:/views/${view.viewId}` })
+    expect(view.warning).toBeUndefined()
+    expect(machine!.messages.some(message => message.type === 'navigation:request')).toBe(false)
+    expect(secondBrowser.messages.some(message => message.type === 'navigation:request')).toBe(
+      false
+    )
+
+    const broadRefresh = await runAgent(path, 'refresh', '--only', 'views')
+    expect(broadRefresh.exitCode).toBe(1)
+    expect(broadRefresh.stderr).toContain('Name the applet to refresh')
+    const refresh = await runAgent(path, 'refresh', '--only', `views/${view.viewId}`)
+    expect(refresh.exitCode).toBe(0)
+    for (const browser of [machine!, secondBrowser]) {
+      const refreshes = () => browser.messages.filter(message => message.type === 'applets:refresh')
+      await until(() => refreshes().length > 0)
+      expect(refreshes()).toEqual([
+        { type: 'applets:refresh', workspaceId: 'one', only: 'views', name: view.viewId }
+      ])
+    }
+
+    // Terminal navigation still targets a single browser and waits for its acknowledgement.
+    secondBrowser.socket.send(presence)
+    await fetch(`http://127.0.0.1:${port}/api/config`)
     child.send({ type: 'navigate' })
-    await until(() => machine!.messages.some(message => message.type === 'navigation:request'))
-    const request = machine!.messages.find(message => message.type === 'navigation:request')!
-    machine!.socket.send(
+    await until(() => secondBrowser.messages.some(message => message.type === 'navigation:request'))
+    const request = secondBrowser.messages.find(message => message.type === 'navigation:request')!
+    secondBrowser.socket.send(
       JSON.stringify({ type: 'navigation:result', requestId: request.requestId, ok: true })
     )
     await navigation.promise
+    expect(machine!.messages.some(message => message.type === 'navigation:request')).toBe(false)
     expect(one!.messages.some(message => message.type === 'navigation:request')).toBe(false)
     expect(two!.messages.some(message => message.type === 'navigation:request')).toBe(false)
     expect((await fetch(`http://127.0.0.1:${port}/api/workspaces/visitor/events`)).status).toBe(404)

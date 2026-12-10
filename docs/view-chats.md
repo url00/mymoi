@@ -22,7 +22,7 @@ fresh chat, attaches and selects it, and sends the prompt and optional sketch.
 `moi views create --requirements "…"` creates a pending view without creating or
 attaching a chat. It returns `viewId`, `mode: "in-place"`, and `buildInstructions`
 so the caller can continue building in its current turn. No execution session is
-assigned. The CLI opens the pending view through the navigation channel.
+assigned.
 
 `moi views create --from-session <id> --requirements "…"` first prepares a child
 chat. Forks snapshot available source history immediately; they do not wait for
@@ -31,11 +31,11 @@ that read succeeds, Moi saves the last inherited turn as a display cutoff before
 creating the view and sending its requirements. Unsupported forking starts a
 fresh chat. Other errors stop startup.
 
-After send acceptance, the CLI opens the pending view and its child chat through
-the acknowledged navigation channel, then returns `viewId`, `mode: "handoff"`, and
-`sessionId`. Navigation failure reports a warning while preserving the successful
-creation result. The source agent ends its turn with a view link. The child continues
-building without navigating again on completion.
+After send acceptance, the CLI returns `viewId`, `mode: "handoff"`, and `sessionId`.
+Both creation modes return a `href`. The source agent can share that link in chat
+while the child continues building. When invoked from a person's terminal, the CLI
+also opens the pending view through the acknowledged navigation channel. Navigation
+failure reports a warning while preserving the successful creation result.
 
 Manual submission sends to the pinned chat when present, without changing its
 attribution or the new view's empty selection. Pin state does not affect CLI creation.

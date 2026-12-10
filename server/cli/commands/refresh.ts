@@ -1,4 +1,6 @@
 import { defineCommand } from 'citty'
+import { parseAppletSelector } from '@/lib/applet-selector'
+import { isAgentCaller } from '../../agent-caller'
 import { CONTROL_URL } from '../../constants'
 import { staleSkillNotice } from '../../skills/version'
 import { appletOnlyArg, readAppletSelector } from '../applet-selector'
@@ -8,13 +10,18 @@ import pc from '../pc'
 export const refresh = defineCommand({
   meta: {
     name: 'refresh',
-    description: 'Refresh widget and view data in your tabs for the current workspace.'
+    description: 'Refresh applet data (agents must name one widget or view)'
   },
   args: {
     only: appletOnlyArg
   },
   async run({ args }) {
     const only = readAppletSelector(args.only)
+    if (isAgentCaller() && (!only || !parseAppletSelector(only)?.id)) {
+      console.error('Name the applet to refresh with --only views/<id> or --only widgets/<id>')
+      process.exitCode = 1
+      return
+    }
     const notice = await staleSkillNotice(process.cwd())
     const ws = new WebSocket(CONTROL_URL)
 
