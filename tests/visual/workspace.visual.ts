@@ -76,6 +76,18 @@ test('new widget stages a removable instruction in the composer', async page => 
   await expect(composer).toHaveValue('A weekly reading list')
 })
 
+const launchBriefWidget = {
+  api: {
+    [`/api/workspaces/${WORKSPACE}`]: {
+      ...(API[`/api/workspaces/${WORKSPACE}`] as WorkspaceLayoutResponse),
+      widgetGrid: [{ i: 'launch-brief', x: 0, y: 0 }]
+    },
+    [`/api/workspaces/${WORKSPACE}/widgets`]: {
+      widgets: [{ id: 'launch-brief', config: { colSpan: 2, rowSpan: 1 } }]
+    }
+  }
+}
+
 test(
   'edit a widget in the current chat draft',
   async page => {
@@ -100,17 +112,47 @@ test(
     ).toBeVisible()
     await takeSnapshot('widget attached to chat')
   },
-  {
-    api: {
-      [`/api/workspaces/${WORKSPACE}`]: {
-        ...(API[`/api/workspaces/${WORKSPACE}`] as WorkspaceLayoutResponse),
-        widgetGrid: [{ i: 'launch-brief', x: 0, y: 0 }]
-      },
-      [`/api/workspaces/${WORKSPACE}/widgets`]: {
-        widgets: [{ id: 'launch-brief', config: { colSpan: 2, rowSpan: 1 } }]
-      }
-    }
-  }
+  launchBriefWidget
+)
+
+test(
+  'edit a widget opens closed floating chat with the current draft',
+  async page => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'moi:ui',
+        JSON.stringify({
+          version: 0,
+          state: { workspaces: { northwind: { layoutMode: 'fullscreen' } } }
+        })
+      )
+    })
+    await page.route('**/widgets/launch-brief/module?*', route =>
+      route.fulfill({ contentType: 'text/javascript', body: 'export default () => "Launch brief"' })
+    )
+    await page.goto(WORKSPACE_PAGE)
+    const launcher = page.getByRole('button', { name: 'Agent', exact: true })
+    const closeChat = page.getByRole('button', { name: 'Close chat', exact: true })
+    const composer = page.getByPlaceholder('Do anything')
+    await launcher.click()
+    await composer.fill('Change the heading')
+    await closeChat.click()
+    await expect(launcher).toBeVisible()
+    await expect(closeChat).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Customize', exact: true }).click()
+    await page.addStyleTag({ content: '[class~="group/widget"] { transform: none !important }' })
+    await page.locator('[data-applet-thumbnail="widgets/launch-brief"]').hover()
+    await page.getByRole('button', { name: 'Edit Launch brief in chat', exact: true }).click()
+
+    await expect(closeChat).toBeVisible()
+    await expect(composer).toHaveValue('Change the heading')
+    await expect(
+      page.getByRole('button', { name: 'Remove Launch brief', exact: true })
+    ).toBeVisible()
+    await takeSnapshot('floating chat opened with widget edit draft')
+  },
+  launchBriefWidget
 )
 
 for (const kind of ['widget', 'view'] as const) {
