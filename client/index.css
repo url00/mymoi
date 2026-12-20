@@ -182,6 +182,19 @@
   corner-shape: superellipse(1.2);
 }
 
+/* Keeps a full-screen route shell clear of the notch, status bar and home
+   indicator (index.html opts in with `viewport-fit=cover`). On touch screens
+   the top gets an extra 1rem: iOS blurs content a little past the safe-area
+   inset, which smeared the first row of the page. Zero on desktop. */
+@utility safe-area-pad {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+
+  @media (pointer: coarse) {
+    padding-top: calc(env(safe-area-inset-top) + 1rem);
+  }
+}
+
 [data-collab-color] {
   --collab: var(--muted-foreground);
   --collab-foreground: var(--background);

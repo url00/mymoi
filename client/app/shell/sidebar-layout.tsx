@@ -51,7 +51,7 @@ export function SidebarLayout({ children, showWorkspaces = true }: SidebarLayout
   const workspaces = useWorkspaceMetadata(entries ?? [])
 
   return (
-    <div className="flex h-dvh bg-muted transition-colors duration-100 ease-out motion-reduce:transition-none">
+    <div className="flex h-dvh bg-muted safe-area-pad transition-colors duration-100 ease-out motion-reduce:transition-none">
       <Sidebar workspaces={showWorkspaces ? (workspaces ?? []) : []} />
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
     </div>
