@@ -8,11 +8,13 @@ import 'react-resizable/css/styles.css'
 
 import { appletId } from '@/client/features/applets/applet-cache'
 
-import { packItems } from './grid'
+import { packItems, packNarrowItems } from './grid'
 import type { GridPosition, PositionedGridItem } from './grid'
 import { WidgetFrame } from './widget-frame'
 
 const EMPTY_STATE_ID = 'moi:empty-state'
+// Tailwind's `@lg`, which the header and the hidden panel switch on too.
+const NARROW_GRID_WIDTH = 512
 const WIDGET_LAYOUT_TRANSITION = { type: 'spring', duration: 0.35, bounce: 0 } as const
 
 export type WidgetCanvasProps = {
@@ -46,8 +48,10 @@ function WidgetGrid({
   onEdit,
   onRemove
 }: WidgetGridProps) {
-  const layout = packItems(items)
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true })
+  const narrow = width < NARROW_GRID_WIDTH
+  const cols = narrow ? 2 : 4
+  const layout = narrow ? packNarrowItems(items) : packItems(items)
 
   const gridLayout: Layout = emptyState
     ? [
@@ -56,7 +60,7 @@ function WidgetGrid({
           i: EMPTY_STATE_ID,
           x: 0,
           y: layout.reduce((bottom, item) => Math.max(bottom, item.y + item.h), 0),
-          w: 4,
+          w: cols,
           h: 1,
           static: true
         }
@@ -69,8 +73,9 @@ function WidgetGrid({
         <GridLayout
           width={width}
           layout={gridLayout}
-          gridConfig={{ cols: 4, rowHeight: 160, margin: [8, 8], containerPadding: [0, 0] }}
-          dragConfig={{ enabled: !!customizing }}
+          gridConfig={{ cols, rowHeight: 160, margin: [8, 8], containerPadding: [0, 0] }}
+          // Dragging saves positions, and narrow ones don't fit the wide grid.
+          dragConfig={{ enabled: !!customizing && !narrow }}
           resizeConfig={{ enabled: false }}
           compactor={verticalCompactor}
           onDragStop={next =>
@@ -124,7 +129,9 @@ export function WidgetCanvas({
 }: WidgetCanvasProps) {
   return (
     <div className="size-full overflow-y-auto p-4">
-      <div className="mx-auto h-32 w-full max-w-(--column-w)">{header}</div>
+      <div className="@container mx-auto w-full max-w-(--column-w)">
+        <div className="pt-4 pb-6 @lg:h-32 @lg:py-0">{header}</div>
+      </div>
       <motion.div
         className="mx-auto flex min-h-0 w-full max-w-(--column-w) flex-col gap-2"
         animate={{ marginBottom: bottomInset }}

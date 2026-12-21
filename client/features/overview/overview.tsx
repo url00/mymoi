@@ -117,9 +117,9 @@ function OverviewHeader({
   onThemingChange
 }: OverviewHeaderProps) {
   return (
-    <div className="flex size-full items-center gap-4">
+    <div className="flex flex-col gap-4 @lg:size-full @lg:flex-row @lg:items-center">
       <WorkspaceName />
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 *:flex-1 @lg:*:flex-none">
         <OverviewHeaderAction
           Icon={IconReplace}
           label="Customize"

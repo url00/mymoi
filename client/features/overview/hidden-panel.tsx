@@ -15,26 +15,26 @@ import { WidgetFrame } from './widget-frame'
 
 // Static maps so Tailwind includes these classes (dynamic strings get purged)
 const COL_START: Record<number, string> = {
-  0: 'col-start-1',
-  1: 'col-start-2',
-  2: 'col-start-3',
-  3: 'col-start-4'
+  0: '@lg:col-start-1',
+  1: '@lg:col-start-2',
+  2: '@lg:col-start-3',
+  3: '@lg:col-start-4'
 }
 const ROW_START: Record<number, string> = {
-  0: 'row-start-1',
-  1: 'row-start-2',
-  2: 'row-start-3',
-  3: 'row-start-4',
-  4: 'row-start-5',
-  5: 'row-start-6',
-  6: 'row-start-7',
-  7: 'row-start-8'
+  0: '@lg:row-start-1',
+  1: '@lg:row-start-2',
+  2: '@lg:row-start-3',
+  3: '@lg:row-start-4',
+  4: '@lg:row-start-5',
+  5: '@lg:row-start-6',
+  6: '@lg:row-start-7',
+  7: '@lg:row-start-8'
 }
 const COL_SPAN: Record<number, string> = {
   1: 'col-span-1',
   2: 'col-span-2',
-  3: 'col-span-3',
-  4: 'col-span-4'
+  3: 'col-span-2 @lg:col-span-3',
+  4: 'col-span-2 @lg:col-span-4'
 }
 const ROW_SPAN: Record<number, string> = {
   1: 'row-span-1',
@@ -78,32 +78,34 @@ export function HiddenPanel({
       className="max-h-[60vh]"
     >
       {layout.length > 0 && (
-        /* gap-2 + grid-cols-4 + [grid-auto-rows:160px] matches RGL's margin/rowHeight exactly */
-        <div className="grid auto-rows-[160px] grid-cols-4 gap-2">
-          <AnimatePresence>
-            {layout.map(item => (
-              <motion.div
-                key={item.i}
-                layoutId={item.i}
-                className={cn(
-                  COL_START[item.x],
-                  ROW_START[item.y],
-                  COL_SPAN[item.w],
-                  ROW_SPAN[item.h]
-                )}
-                transition={{ type: 'spring', duration: 0.35, bounce: 0 }}
-              >
-                <WidgetFrame
-                  customizing
-                  widgetId={item.i}
-                  onRemove={() => onRestore(item.i)}
-                  hidden
+        /* Column counts, gap-2 and [grid-auto-rows:160px] match RGL's grid exactly */
+        <div className="@container">
+          <div className="grid grid-flow-row-dense auto-rows-[160px] grid-cols-2 gap-2 @lg:grid-cols-4">
+            <AnimatePresence>
+              {layout.map(item => (
+                <motion.div
+                  key={item.i}
+                  layoutId={item.i}
+                  className={cn(
+                    COL_START[item.x],
+                    ROW_START[item.y],
+                    COL_SPAN[item.w],
+                    ROW_SPAN[item.h]
+                  )}
+                  transition={{ type: 'spring', duration: 0.35, bounce: 0 }}
                 >
-                  {renderItem(item.i)}
-                </WidgetFrame>
-              </motion.div>
-            ))}
-          </AnimatePresence>
+                  <WidgetFrame
+                    customizing
+                    widgetId={item.i}
+                    onRemove={() => onRestore(item.i)}
+                    hidden
+                  >
+                    {renderItem(item.i)}
+                  </WidgetFrame>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
         </div>
       )}
     </BottomPanel>

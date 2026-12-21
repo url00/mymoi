@@ -163,7 +163,9 @@ export function ViewsWidget({ views, onOpenView, onCreateView }: ViewsWidgetProp
   const empty = visibleViews.length === 0
 
   return (
-    <div className="relative no-scrollbar flex size-full items-center overflow-hidden bg-muted">
+    // Rounded like the frame that clips it: iOS Safari treats a square, solid
+    // background as opaque and paints the clipped corners black.
+    <div className="relative no-scrollbar flex size-full items-center overflow-hidden rounded-[inherit] bg-muted squircle">
       {empty && (
         <div
           className="pointer-events-none absolute inset-0 texture-checker [mask-image:linear-gradient(to_right,transparent_40%,black_80%)]"

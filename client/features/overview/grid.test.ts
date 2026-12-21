@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LayoutItem } from 'react-grid-layout'
 
-import { findFreePosition, packItems } from './grid'
+import { findFreePosition, packItems, packNarrowItems } from './grid'
 
 // helpers
 const item = (i: string, x: number, y: number, w: number, h: number): LayoutItem => ({
@@ -95,5 +95,37 @@ describe('packItems', () => {
     )
     expect(result[0]).toEqual(item('a', 0, 0, 1, 1))
     expect(result[1]).toEqual(item('b', 1, 0, 1, 1))
+  })
+})
+
+describe('packNarrowItems', () => {
+  test('caps wide widgets at two columns and fills the row beside a lone one', () => {
+    const result = packNarrowItems([
+      { id: 'usage', x: 0, y: 2, w: 2, h: 1 },
+      { id: 'views', x: 0, y: 0, w: 4, h: 1 },
+      { id: 'git', x: 1, y: 1, w: 2, h: 1 },
+      { id: 'clock', x: 0, y: 1, w: 1, h: 1 }
+    ])
+    expect(result).toEqual([
+      item('views', 0, 0, 2, 1),
+      item('clock', 0, 1, 2, 1),
+      item('git', 0, 2, 2, 1),
+      item('usage', 0, 3, 2, 1)
+    ])
+  })
+
+  test('keeps small widgets side by side, also next to a taller one', () => {
+    const result = packNarrowItems([
+      { id: 'tall', x: 0, y: 0, w: 1, h: 2 },
+      { id: 'b', x: 1, y: 0, w: 1, h: 1 },
+      { id: 'c', x: 2, y: 0, w: 1, h: 1 },
+      { id: 'd', x: 3, y: 0, w: 1, h: 1 }
+    ])
+    expect(result).toEqual([
+      item('tall', 0, 0, 1, 2),
+      item('b', 1, 0, 1, 1),
+      item('c', 1, 1, 1, 1),
+      item('d', 0, 2, 2, 1)
+    ])
   })
 })

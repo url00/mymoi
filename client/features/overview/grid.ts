@@ -57,6 +57,25 @@ export function packItems(items: GridItem[], existing: LayoutItem[] = [], cols =
   return placed
 }
 
+// A narrow Overview has two columns: widgets keep their reading order, wide
+// ones take the full row, and one left without a neighbor widens to fill it.
+// Display only; never save these positions, they'd replace the 4-column ones.
+export function packNarrowItems(items: readonly PositionedGridItem[]): LayoutItem[] {
+  const ordered = [...items].sort((a, b) => a.y - b.y || a.x - b.x)
+  const placed = packItems(
+    ordered.map(({ id, w, h }) => ({ id, w: Math.min(w, 2), h })),
+    [],
+    2
+  )
+  return placed.map(item => {
+    if (item.w === 2) return item
+    const hasNeighbor = placed.some(
+      other => other.x !== item.x && other.y < item.y + item.h && item.y < other.y + other.h
+    )
+    return hasNeighbor ? item : { ...item, x: 0, w: 2 }
+  })
+}
+
 export function findWidgetPosition(
   existing: LayoutItem[],
   w: number,

@@ -286,6 +286,53 @@ test(
   { ...openViews, ...narrow }
 )
 
+const narrowWidgets = {
+  api: {
+    [`/api/workspaces/${WORKSPACE}/widgets`]: {
+      widgets: [
+        { id: 'clock', config: { colSpan: 1, rowSpan: 1 } },
+        { id: 'launch-brief', config: { colSpan: 2, rowSpan: 1 } },
+        { id: 'orders-today', config: { colSpan: 1, rowSpan: 1 } },
+        { id: 'returns-today', config: { colSpan: 1, rowSpan: 1 } },
+        { id: 'revenue', config: { colSpan: 4, rowSpan: 1 } }
+      ]
+    },
+    [`/api/workspaces/${WORKSPACE}`]: {
+      ...(API[`/api/workspaces/${WORKSPACE}`] as WorkspaceLayoutResponse),
+      widgetGrid: [
+        { i: 'clock', x: 0, y: 0 },
+        { i: 'launch-brief', x: 1, y: 0 },
+        { i: 'orders-today', x: 0, y: 1 },
+        { i: 'returns-today', x: 1, y: 1 }
+      ]
+    }
+  }
+}
+
+test(
+  'narrow overview reflows widgets into two columns',
+  async page => {
+    await startWithClosedChat(page, 'overview')
+    await page.route('**/widgets/*/module?*', route => {
+      const id = new URL(route.request().url()).pathname.split('/').at(-2)
+      return route.fulfill({
+        contentType: 'text/javascript',
+        body: `export default () => "${id} card"`
+      })
+    })
+    await page.goto(WORKSPACE_PAGE)
+    await expect(page.getByText('launch-brief card')).toBeVisible()
+    await expect(page.getByText('returns-today card')).toBeVisible()
+    await takeSnapshot()
+
+    await page.getByRole('button', { name: 'Customize', exact: true }).click()
+    await page.addStyleTag({ content: '[class~="group/widget"] { transform: none !important }' })
+    await expect(page.getByText('revenue card')).toBeVisible()
+    await takeSnapshot('customizing with a hidden widget')
+  },
+  { ...narrowWidgets, ...narrow }
+)
+
 test(
   'narrow home lists the workspaces under a top bar',
   async page => {
