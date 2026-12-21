@@ -30,7 +30,19 @@ Use typography, composition, color, imagery, texture, or a small content-linked 
 
 **Keep a consistent rhythm.** Use a 4 px spacing rhythm, with smaller gaps inside groups and larger gaps between them. Apply outer padding once. Align repeated values and actions so content changes do not move them around. When removing a container, remove its unnecessary padding and radius and realign its contents.
 
-**Size to the content.** Use natural height for simple tasks and extra space for tables, boards, canvases, and other work areas that benefit from it. Don't stretch content to fill the frame. Adapt to narrow widths, long content, and chat sharing the workspace.
+**Size to the content.** Use natural height for simple tasks and extra space for tables, boards, canvases, and other work areas that benefit from it. Don't stretch content to fill the frame. Adapt to long content and chat sharing the workspace.
+
+### Fit the width
+
+**Reflow instead of scrolling sideways.** Every widget and view should fit the width it gets, from a phone (about 390 px) to a wide desktop. Avoid horizontal scrolling as a general rule:
+
+- Stack side-by-side panes into one column, or show one pane at a time with a clear way to switch.
+- Wrap toolbars and button rows. Collapse long sets of tabs, filters, or actions into a dropdown.
+- Turn wide tables into stacked rows or cards, or keep the key columns and reveal the rest on selection.
+- Let text wrap, truncate long labels, and add `min-w-0` to flex and grid children that must shrink. Avoid fixed widths and `min-w-*` values wider than a phone.
+- Use container queries (`@container`, `@md:`) rather than viewport breakpoints, so the layout follows the applet's width.
+
+Allow horizontal scrolling only for content that loses its meaning when reflowed, such as code, a canvas, or a timeline. Keep it inside its own bounded region so the page itself never scrolls sideways.
 
 ## Shared system
 
@@ -136,7 +148,7 @@ Fit content and reachable states within that height without accidental scrolling
 
 **Views support sustained work.** Each view represents one screen and owns its layout, padding, and scrolling. Establish clear context, a primary work area, and relevant actions. A title is useful when the content does not already establish context.
 
-Prefer one main scroller. When everything fits comfortably, keep essential information and actions within one viewport. Avoid horizontal page scrolling; wide content may scroll within its own bounded region. Add bounded internal scrolling only when independent scroll positions help the task.
+Prefer one main scroller. When everything fits comfortably, keep essential information and actions within one viewport. The page never scrolls horizontally; see [Fit the width](#fit-the-width). Add bounded internal scrolling only when independent scroll positions help the task.
 
 Internal tabs, filters, and master-detail layouts may organize the current task. Cross-screen navigation belongs to the workspace; do not add a client-side router.
 
@@ -164,4 +176,4 @@ Design slop is a repeated visual shortcut that makes an interface feel generic o
 - **Subtract:** Temporarily remove secondary groups, helper copy, badges, icons, and wrappers. Restore only what the task, a decision, a state, or recovery needs. Preserve accessible labels.
 - **Deduplicate:** When two elements communicate the same thing, keep the clearer one closest to the relevant action.
 - **Contrast:** Check that emphasis levels are clear and the screen does not feel washed out.
-- **Verify:** Check realistic content, narrow widths, reachable states, keyboard use, and unintended scrolling. For widgets, also check how the result sits beside other applets.
+- **Verify:** Check realistic content, a phone-width layout (about 390 px) with no horizontal scrolling, reachable states, keyboard use, and unintended scrolling. For widgets, also check how the result sits beside other applets.

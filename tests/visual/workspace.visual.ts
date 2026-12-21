@@ -1,4 +1,4 @@
-import { DEFAULT_VIEWPORT, expect, takeSnapshot } from '@uiverify/bun'
+import { DEFAULT_VIEWPORT, expect, type Page, takeSnapshot } from '@uiverify/bun'
 
 import type { IdentityHostApi } from '@/client/features/identity/host-api'
 import type { Identity } from '@/client/features/identity/types'
@@ -204,6 +204,98 @@ for (const kind of ['widget', 'view'] as const) {
     ).toHaveCount(0)
   })
 }
+
+const narrow = { viewports: { mobile: { width: 390, height: 844 } } }
+
+const openViews = {
+  api: {
+    [`/api/workspaces/${WORKSPACE}/views`]: {
+      views: [
+        { id: 'orders', status: 'compiled', title: 'Orders' },
+        {
+          id: 'inventory',
+          status: 'compiled',
+          title: 'Inventory across every warehouse and region'
+        }
+      ]
+    },
+    [`/api/workspaces/${WORKSPACE}/state`]: {
+      ...(API[`/api/workspaces/${WORKSPACE}/state`] as WorkspaceState),
+      openTabs: ['overview', 'views/orders', 'views/inventory']
+    }
+  }
+}
+
+// An open floating chat covers the header on a narrow screen, and other tests
+// leave theirs open in the shared session storage.
+async function startWithClosedChat(page: Page, activeTab: 'overview' | 'views/inventory') {
+  const session = JSON.stringify({
+    version: 0,
+    state: { workspaces: { [WORKSPACE]: { activeTab, chatOpen: false } } }
+  })
+  await page.addInitScript(
+    new Function(
+      `sessionStorage.setItem('moi:workspace-session', ${JSON.stringify(session)})`
+    ) as () => unknown
+  )
+}
+
+test(
+  'narrow workspace switches and closes views from one dropdown',
+  async page => {
+    const state = openViews.api[`/api/workspaces/${WORKSPACE}/state`] as WorkspaceState
+    await page.route('**/state/tabs', route =>
+      route.fulfill({ json: { ...state, revision: 2, openTabs: ['views/inventory'] } })
+    )
+    await startWithClosedChat(page, 'overview')
+    await page.goto(WORKSPACE_PAGE)
+    const overview = page.getByRole('button', { name: 'Switch view, current: Overview' })
+    await expect(overview).toBeVisible()
+    // Workspaces live on the home page here, one tap away.
+    await expect(page.getByRole('link', { name: 'acme-store', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible()
+    await takeSnapshot('header')
+
+    await overview.click()
+    await expect(page.getByRole('menuitemradio', { name: 'Orders', exact: true })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Close Overview' })).toHaveCount(0)
+    await takeSnapshot('open views')
+
+    await page.getByRole('menuitem', { name: 'Close Orders' }).click()
+    await expect(page.getByRole('menuitemradio', { name: 'Orders', exact: true })).toHaveCount(0)
+    // A closed view stays reachable, and the menu stays open to close more.
+    await expect(page.getByRole('menuitem', { name: 'Orders', exact: true })).toBeVisible()
+  },
+  { ...openViews, ...narrow }
+)
+
+test(
+  'narrow workspace header fits a long view name',
+  async page => {
+    await startWithClosedChat(page, 'views/inventory')
+    await page.route('**/views/inventory/module*', route =>
+      route.fulfill({ contentType: 'text/javascript', body: 'export default () => "Inventory"' })
+    )
+    await page.goto(WORKSPACE_PAGE)
+    await expect(
+      page.getByRole('button', { name: /^Switch view, current: Inventory across/ })
+    ).toBeVisible()
+    await expect(page.getByText('Inventory', { exact: true })).toBeVisible()
+    await takeSnapshot()
+  },
+  { ...openViews, ...narrow }
+)
+
+test(
+  'narrow home lists the workspaces under a top bar',
+  async page => {
+    await page.goto('/#/')
+    await expect(page.getByRole('link', { name: 'Open acme-store', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible()
+    await takeSnapshot()
+  },
+  narrow
+)
 
 describe('Workspace', () => {
   test('home', async page => {

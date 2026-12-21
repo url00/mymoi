@@ -54,7 +54,7 @@ export function HomePage() {
   const count = workspaces.length
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-8 pt-14 pb-16">
+    <div className="mx-auto w-full max-w-3xl px-5 pt-6 pb-16 md:px-8 md:pt-14">
       <HomeLogo className="mb-10" />
 
       {count > 0 ? (

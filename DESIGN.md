@@ -41,7 +41,7 @@ Use `font-sans` for UI, including paths, ids, and numbers. Reserve `font-mono` f
 
 Build hierarchy with type weight, spacing, and tonal surfaces. Use the Tailwind scale and component sizes instead of copying numeric geometry into feature code.
 
-Respect the layout variables in `client/index.css`; do not hardcode equivalent page or chat dimensions. Make layouts work at narrow and wide widths without clipped controls, overlapping text, or large dead areas.
+Respect the layout variables in `client/index.css`; do not hardcode equivalent page or chat dimensions. Reflow content to fit the available width instead of scrolling horizontally: stack columns, wrap rows, truncate labels, or collapse a set of controls into a menu. Make layouts work at narrow and wide widths without clipped controls, overlapping text, or large dead areas. Below `md`, the shell turns the workspace rail into a slim top bar without the workspace list and collapses the workspace tabs into a dropdown.
 
 Repeated rows must form stable lanes. Give leading icons, status markers, counters, and trailing actions fixed slots so changing content does not shift alignment. Keep component trees shallow and split components for state, data flow, repeated structure, or meaningful sub-surfaces.
 
@@ -90,7 +90,7 @@ Before finishing host-app UI work, confirm:
 - The change belongs to the host app and follows this visual direction.
 - Existing components are reused; missing primitives received approval.
 - Colors use the correct semantic roles and no tokens were invented.
-- Rows stay aligned and the layout works at narrow and wide widths.
+- Rows stay aligned and the layout works at narrow and wide widths, with no horizontal scrolling on a phone (390 px).
 - Interactive and accessibility states are complete.
 - Icons, motion, Tailwind, and TypeScript follow their owning rules.
 - The markup is as simple as the behavior allows.

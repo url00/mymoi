@@ -44,16 +44,17 @@ type SidebarLayoutProps = {
   showWorkspaces?: boolean
 }
 
-// App shell: a slim icon rail beside the page content. The page owns the panel's
-// header and body.
+// App shell: a slim icon rail beside the page content, or a bar above it on
+// narrow screens, where only the home page lists the workspaces. The page owns
+// the panel's header and body.
 export function SidebarLayout({ children, showWorkspaces = true }: SidebarLayoutProps) {
   const { data: entries } = useWorkspaces()
   const workspaces = useWorkspaceMetadata(entries ?? [])
 
   return (
-    <div className="flex h-dvh bg-muted safe-area-pad transition-colors duration-100 ease-out motion-reduce:transition-none">
+    <div className="flex h-dvh flex-col bg-muted safe-area-pad transition-colors duration-100 ease-out motion-reduce:transition-none md:flex-row">
       <Sidebar workspaces={showWorkspaces ? (workspaces ?? []) : []} />
-      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
     </div>
   )
 }
@@ -69,7 +70,7 @@ function Sidebar({ workspaces }: SidebarProps) {
 
   return (
     <TooltipProvider delay={500}>
-      <aside className="flex h-full shrink-0 flex-col items-center gap-4 px-2 py-5 [font-family:var(--default-sans)]">
+      <aside className="flex shrink-0 items-center justify-between gap-4 px-2 py-1 [font-family:var(--default-sans)] md:h-full md:flex-col md:py-5">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -81,7 +82,7 @@ function Sidebar({ workspaces }: SidebarProps) {
           <TooltipContent side="right">Home</TooltipContent>
         </Tooltip>
 
-        <nav className="flex max-h-full min-h-0 w-14 flex-1 flex-col items-center justify-center gap-4">
+        <nav className="hidden max-h-full min-h-0 w-14 flex-1 flex-col items-center justify-center gap-4 md:flex">
           {workspaces.length > 0 && (
             <>
               <div className="no-scrollbar min-h-0 scroll-fade overflow-y-auto [--scroll-fade-reveal:16px]">
@@ -124,7 +125,7 @@ function Sidebar({ workspaces }: SidebarProps) {
           )}
         </nav>
 
-        <div className="flex shrink-0 flex-col items-center gap-4 empty:hidden">
+        <div className="flex shrink-0 items-center gap-4 empty:hidden md:flex-col">
           {environment === 'local' && <UpdateButton />}
           {!demo && <AccountMenu />}
         </div>

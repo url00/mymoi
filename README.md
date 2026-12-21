@@ -39,6 +39,14 @@ Works with the harness you already use:
   complex interfaces: CRMs, task trackers, second brain storage, customer
   support views, etc.
 
+## Goal: fit the screen
+
+Moi should work as well on a phone as on a desktop. Content reflows to the width
+of the available screen, so nobody has to scroll sideways to read or use it. This
+applies to the app itself and to every widget and view an agent builds. On narrow
+screens, workspaces live on the home page instead of a sidebar, and the open views
+collapse into one dropdown.
+
 <table>
   <tr>
     <td align="center"><img src="assets/screenshots/moi-moi-dash-2.webp" alt="Overview" /><br /><sub>Widgets wired to live project stats</sub></td>

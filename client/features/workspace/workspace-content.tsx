@@ -47,11 +47,7 @@ import { WorkspaceMenu } from '@/client/features/workspace/workspace-menu'
 import { effectiveOpenTabs, tabAvailable } from '@/client/features/workspace/tab-resolution'
 import { useWorkspaceNavigation } from '@/client/features/workspace/use-workspace-navigation'
 import { useWorkspaceEvent } from '@/client/runtime/use-client-events'
-import {
-  type CreateWorkspaceTabItem,
-  type WorkspaceTabItem,
-  WorkspaceTabs
-} from '@/client/features/workspace/workspace-tabs'
+import { WorkspaceTabs } from '@/client/features/workspace/workspace-tabs'
 import { isDefaultWidget } from '@/lib/default-widgets'
 import { draftSessionId } from '@/lib/session-drafts'
 import type { CompiledView, PendingView, ViewInfo, WidgetInfo, WorkspaceTabId } from '@/lib/types'
@@ -59,6 +55,7 @@ import { viewIdFromTab, viewTabId } from '@/lib/workspace-tabs'
 
 import { WorkspaceFrame, useWorkspaceFrame } from './workspace-frame'
 import { WorkspacePane } from './workspace-pane'
+import type { CreateWorkspaceTabItem, WorkspaceTabItem } from './workspace-tab-items'
 import { UnavailablePage } from './unavailable-page'
 
 const newWidgetAttachment = {
@@ -528,7 +525,7 @@ export function WorkspaceContent({ widgets, views: allViews }: WorkspaceContentP
       </div>
 
       <PanelHeader>
-        <div className="relative flex min-w-0 flex-1 items-center gap-4">
+        <div className="relative flex min-w-0 flex-1 items-center gap-2 md:gap-4">
           <WorkspaceMenu onOpenTheme={() => setWidgetMode('theming')} />
           <WorkspaceTabs
             tabs={tabItems}

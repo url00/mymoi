@@ -44,7 +44,11 @@ export function WorkspaceMenu({ onOpenTheme }: WorkspaceMenuProps) {
             workspaceTheme={layout.theme}
             className="size-5 rounded-sm"
           />
-          {name && <span className="truncate text-sm font-medium text-foreground">{name}</span>}
+          {name && (
+            <span className="max-w-32 truncate text-sm font-medium text-foreground md:max-w-none">
+              {name}
+            </span>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={6} className="w-36">
           <DropdownMenuGroup>

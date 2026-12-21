@@ -1,10 +1,9 @@
-import { IconPlus, IconX, type Icon as TabIcon } from '@tabler/icons-react'
+import { IconPlus, IconX } from '@tabler/icons-react'
 import { cva } from 'class-variance-authority'
 
 import { ReorderableList } from '@/client/components/shared/reorderable-list'
 import type { ReorderableRenderState } from '@/client/components/shared/reorderable-list'
 import { Button, buttonVariants } from '@/client/components/ui/button'
-import { Spinner } from '@/client/components/ui/spinner'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,22 +14,9 @@ import {
 import { cn } from '@/client/lib/cn'
 import type { WorkspaceTabId } from '@/lib/types'
 
-export type WorkspaceTabItem = {
-  key: WorkspaceTabId
-  Icon: TabIcon
-  label: string
-  closable?: boolean
-  reorderable?: boolean
-  loading?: boolean
-  needsAttention?: boolean
-}
-
-export type CreateWorkspaceTabItem = {
-  key: string
-  Icon: TabIcon
-  label: string
-  onClick: () => void
-}
+import { WorkspaceTabIcon } from './workspace-tab-icon'
+import type { CreateWorkspaceTabItem, WorkspaceTabItem } from './workspace-tab-items'
+import { WorkspaceViewSwitcher } from './workspace-view-switcher'
 
 type WorkspaceTabsProps = {
   tabs: WorkspaceTabItem[]
@@ -135,30 +121,7 @@ function WorkspaceTab(props: WorkspaceTabProps) {
           tab.closable && 'group-hover/tab:mr-3'
         )}
       >
-        {tab.loading ? (
-          <Spinner data-icon="inline-start" className="shrink-0" />
-        ) : (
-          <span
-            className="relative size-4 shrink-0"
-            title={tab.needsAttention ? 'Needs attention' : undefined}
-          >
-            <tab.Icon
-              data-icon="inline-start"
-              stroke={1.75}
-              className={cn(
-                'size-4',
-                tab.needsAttention &&
-                  '[mask-image:radial-gradient(circle_at_calc(100%_-_0.1875rem)_0.1875rem,transparent_0.3125rem,black_0.3125rem)]'
-              )}
-            />
-            {tab.needsAttention && (
-              <span
-                aria-hidden="true"
-                className="absolute top-0 right-0 size-1.5 rounded-full bg-primary"
-              />
-            )}
-          </span>
-        )}
+        <WorkspaceTabIcon tab={tab} />
         <span
           className={cn(
             'truncate',
@@ -205,45 +168,56 @@ export function WorkspaceTabs({
   const reorderableTabs = tabs.filter(tab => tab.reorderable !== false)
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1">
-      <div className="-m-1 no-scrollbar min-w-0 scroll-fade-x overflow-x-auto overflow-y-hidden [--scroll-fade-reveal:16px]">
-        <div className="flex w-max items-center gap-1 p-1">
-          {fixedTabs.map(tab => (
-            <WorkspaceTab
-              key={tab.key}
-              tab={tab}
-              active={active === tab.key}
-              onSelect={onSelect}
-              onClose={onClose}
-            />
-          ))}
-          <ReorderableList
-            items={reorderableTabs}
-            getId={tab => tab.key}
-            axis="x"
-            className="flex items-center gap-1"
-            onReorder={ordered =>
-              onReorder([...fixedTabs.map(tab => tab.key), ...(ordered as WorkspaceTabId[])])
-            }
-            renderPlaceholder={() => (
-              <div className="pointer-events-none absolute inset-0 rounded-md bg-accent" />
-            )}
-            renderOverlay={tab => <WorkspaceTab tab={tab} active={false} preview />}
-            renderItem={(tab, state) => (
+    <>
+      <div className="flex min-w-0 flex-1 md:hidden">
+        <WorkspaceViewSwitcher
+          tabs={[...fixedTabs, ...reorderableTabs]}
+          active={active}
+          createItems={createItems}
+          onSelect={onSelect}
+          onClose={onClose}
+        />
+      </div>
+      <div className="hidden min-w-0 flex-1 items-center gap-1 md:flex">
+        <div className="-m-1 no-scrollbar min-w-0 scroll-fade-x overflow-x-auto overflow-y-hidden [--scroll-fade-reveal:16px]">
+          <div className="flex w-max items-center gap-1 p-1">
+            {fixedTabs.map(tab => (
               <WorkspaceTab
+                key={tab.key}
                 tab={tab}
                 active={active === tab.key}
-                state={state}
                 onSelect={onSelect}
                 onClose={onClose}
               />
-            )}
-          />
+            ))}
+            <ReorderableList
+              items={reorderableTabs}
+              getId={tab => tab.key}
+              axis="x"
+              className="flex items-center gap-1"
+              onReorder={ordered =>
+                onReorder([...fixedTabs.map(tab => tab.key), ...(ordered as WorkspaceTabId[])])
+              }
+              renderPlaceholder={() => (
+                <div className="pointer-events-none absolute inset-0 rounded-md bg-accent" />
+              )}
+              renderOverlay={tab => <WorkspaceTab tab={tab} active={false} preview />}
+              renderItem={(tab, state) => (
+                <WorkspaceTab
+                  tab={tab}
+                  active={active === tab.key}
+                  state={state}
+                  onSelect={onSelect}
+                  onClose={onClose}
+                />
+              )}
+            />
+          </div>
+        </div>
+        <div className="shrink-0">
+          {createItems.length > 0 && <CreateTabMenu items={createItems} />}
         </div>
       </div>
-      <div className="shrink-0">
-        {createItems.length > 0 && <CreateTabMenu items={createItems} />}
-      </div>
-    </div>
+    </>
   )
 }

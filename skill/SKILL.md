@@ -352,7 +352,11 @@ export const config = {
 ```
 
 A view **owns its whole page** — its own `h-full w-full` layout, scrolling
-(`overflow-auto`), padding, and chrome. Build it to read like an app screen. See `references/DESIGN.md`.
+(`overflow-y-auto`), padding, and chrome. Build it to read like an app screen. See `references/DESIGN.md`.
+
+Reflow the content to fit the available width, from a phone (about 390 px) up, so nobody has to scroll
+sideways. Size against the applet's own width with container queries (`@container`, `@md:`), because
+chat can narrow a view on a wide screen. See [Fit the width](references/DESIGN.md#fit-the-width).
 
 Keep shareable or reload-safe state in URL query params,
 read it from `params`, and update it with `navigate()`. Keep temporary state, such as drafts and
@@ -489,8 +493,8 @@ For a frontend rebuild, use this stopping point:
 
 1. Run `moi check --only <kind>/<id>` once after source edits, then
    `moi bundle --only <kind>/<id>`.
-2. In the browser, exercise the changed interaction, such as reveal and rating, and check one
-   narrow layout.
+2. In the browser, exercise the changed interaction, such as reveal and rating, and check a
+   phone-width layout (about 390 px) for horizontal scrolling and clipped controls.
 3. Inspect `moi debug logs --only <kind>/<id> --json` for runtime errors.
 
 Stop when these checks pass. Expand verification only when a check fails or the changed behavior
@@ -571,4 +575,4 @@ This skill is installed with Moi (via the CLI or the UI) and can fall behind whe
 - **Then** — if you updated, mention it.
 
 <!-- moi skill version marker — read by `moi skill` to detect drift; do not edit by hand -->
-<moi-skill version="0.22.1" />
+<moi-skill version="0.22.2" />
