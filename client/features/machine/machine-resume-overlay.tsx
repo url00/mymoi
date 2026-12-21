@@ -22,24 +22,26 @@ export function MachineResumeOverlay() {
               : 'backdrop-blur-xs motion-safe:transition-[backdrop-filter,opacity] motion-safe:duration-3000 motion-safe:ease-linear starting:motion-safe:backdrop-blur-lg'
           )}
         />
-        <Dialog.Popup
-          aria-label={title}
-          className="fixed inset-4 z-50 m-auto grid h-fit w-fit justify-items-center text-center outline-none data-ending-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-100"
-        >
-          {failed ? (
-            <>
-              <IconDeviceDesktopOff aria-hidden="true" size={56} stroke={0.5} />
-              <h2 className="mt-2 mb-4 font-medium">{title}</h2>
-              <Button onClick={retry}>Retry</Button>
-            </>
-          ) : (
-            <Spinner
-              aria-label={title}
-              className="size-6 text-muted-foreground transition-[visibility] delay-3000 duration-0 starting:invisible"
-              stroke={1.5}
-            />
-          )}
-        </Dialog.Popup>
+        <Dialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center safe-area-pad">
+          <Dialog.Popup
+            aria-label={title}
+            className="grid justify-items-center text-center outline-none data-ending-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-100"
+          >
+            {failed ? (
+              <>
+                <IconDeviceDesktopOff aria-hidden="true" size={56} stroke={0.5} />
+                <h2 className="mt-2 mb-4 font-medium">{title}</h2>
+                <Button onClick={retry}>Retry</Button>
+              </>
+            ) : (
+              <Spinner
+                aria-label={title}
+                className="size-6 text-muted-foreground transition-[visibility] delay-3000 duration-0 starting:invisible"
+                stroke={1.5}
+              />
+            )}
+          </Dialog.Popup>
+        </Dialog.Viewport>
       </Dialog.Portal>
     </Dialog.Root>
   )

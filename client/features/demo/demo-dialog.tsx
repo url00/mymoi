@@ -101,7 +101,7 @@ function DemoDialogContent() {
   return (
     <DialogContent
       showCloseButton={false}
-      className="block w-full max-w-md overflow-hidden rounded-2xl p-2 sm:max-w-md md:max-w-2xl"
+      className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl p-2 sm:max-w-md md:max-w-2xl"
     >
       <div
         aria-hidden="true"
@@ -125,7 +125,7 @@ function DemoDialogContent() {
         <rect width="100%" height="100%" filter="url(#floppy-grain)" />
       </svg>
 
-      <div className="relative grid max-h-[calc(100dvh-2rem)] overflow-y-auto md:grid-cols-[3fr_2fr] md:overflow-visible">
+      <div className="relative grid min-h-0 overflow-y-auto md:grid-cols-[3fr_2fr] md:overflow-visible">
         <div className="rounded-xl bg-background p-6 text-foreground shadow-sm md:p-8">
           <div className="flex flex-col gap-0.5">
             <DialogTitle>Set up your Moi</DialogTitle>

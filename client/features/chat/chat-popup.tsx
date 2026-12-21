@@ -91,7 +91,7 @@ export function ChatPopup({
           legible regardless of the active theme background. */}
       <PopoverTrigger
         render={
-          <div className="fixed right-3 bottom-3">
+          <div className="fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(0.75rem+env(safe-area-inset-bottom))]">
             <motion.div
               variants={{
                 from: { opacity: 0, scale: 0.8, filter: 'blur(4px)' },
