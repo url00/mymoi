@@ -296,6 +296,12 @@ Write normal React + Tailwind — below is only what's **moi-specific**.
 - `moi bundle` runs **Bun's bundler**, so standard Bun imports, loaders, and tricks apply (JSON,
   text, etc.) — see the Bun docs. The moi-specific imports are covered below.
 
+After a pull changes `.moi/package.json` or `.moi/bun.lock`, run `bun install --frozen-lockfile`
+inside `.moi/` to sync the workspace's npm packages. The Moi application checkout has its own
+dependencies. After updating a local Moi checkout or pulling applet source or dependency changes,
+run `moi bundle` from the workspace root once Moi is running on the updated checkout. Use
+`moi bundle --force --only widgets/<id>` if a widget still shows an old build.
+
 ### Anatomy and imports
 
 ```tsx
