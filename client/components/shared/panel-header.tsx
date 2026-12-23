@@ -1,7 +1,18 @@
-import { cn } from '@/client/lib/cn'
+import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 
+import { createPortal } from 'react-dom'
+
+import { cn } from '@/client/lib/cn'
+
+// The shell's top bar on narrow screens. While it offers a slot, the panel's
+// header renders there, so a page never stacks two bars.
+export const TopBarSlotContext = createContext<HTMLElement | undefined>(undefined)
+
 export function PanelHeader({ children }: { children?: ReactNode }) {
+  const topBarSlot = useContext(TopBarSlotContext)
+  if (topBarSlot) return createPortal(children, topBarSlot)
+
   return (
     <header
       className={cn(

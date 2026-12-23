@@ -117,8 +117,12 @@ function OverviewHeader({
   onThemingChange
 }: OverviewHeaderProps) {
   return (
-    <div className="flex flex-col gap-4 @lg:size-full @lg:flex-row @lg:items-center">
-      <WorkspaceName />
+    // On a narrow screen the top bar already names the workspace, so its title
+    // shows only to edit it, below the actions to keep them in place.
+    <div className="flex flex-col-reverse gap-4 @lg:size-full @lg:flex-row @lg:items-center">
+      <div className={cn('min-w-0 flex-1', customizing ? 'flex' : 'hidden @lg:flex')}>
+        <WorkspaceName />
+      </div>
       <div className="flex shrink-0 items-center gap-2 *:flex-1 @lg:*:flex-none">
         <OverviewHeaderAction
           Icon={IconReplace}

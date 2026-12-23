@@ -44,8 +44,8 @@ Works with the harness you already use:
 Moi should work as well on a phone as on a desktop. Content reflows to the width
 of the available screen, so nobody has to scroll sideways to read or use it. This
 applies to the app itself and to every widget and view an agent builds. On narrow
-screens, workspaces live on the home page instead of a sidebar, and the open views
-collapse into one dropdown.
+screens, workspaces live on the home page instead of a sidebar, and a single top bar
+holds the workspace menu and a dropdown of the open views.
 
 <table>
   <tr>

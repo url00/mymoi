@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, type Ref, useState, useSyncExternalStore } from 'react'
 
 import { IconPlus, IconSmartHome } from '@tabler/icons-react'
 import { Link, useLocation } from 'wouter'
@@ -16,6 +16,7 @@ import {
 import { CreateWorkspaceDialog } from '@/client/features/workspace/add/create-workspace-dialog'
 import { useAccount } from '@/client/features/account/account-provider'
 import { AccountMenu } from '@/client/features/account/account-menu'
+import { TopBarSlotContext } from '@/client/components/shared/panel-header'
 import { ReorderableList } from '@/client/components/shared/reorderable-list'
 import type { ReorderableRenderState } from '@/client/components/shared/reorderable-list'
 import { WorkspaceIcon } from '@/client/components/shared/workspace-icon'
@@ -37,6 +38,23 @@ function sidebarNavButtonClass(active: boolean): string {
   )
 }
 
+// Tailwind's `max-md`, where the rail turns into a top bar.
+const TOP_BAR_QUERY = '(width < 48rem)'
+
+function subscribeToTopBar(onChange: () => void) {
+  const query = window.matchMedia?.(TOP_BAR_QUERY)
+  query?.addEventListener('change', onChange)
+  return () => query?.removeEventListener('change', onChange)
+}
+
+function useHasTopBar(): boolean {
+  return useSyncExternalStore(
+    subscribeToTopBar,
+    () => window.matchMedia?.(TOP_BAR_QUERY).matches ?? false,
+    () => false
+  )
+}
+
 type SidebarLayoutProps = {
   // Full panel content — the page supplies its own header (compose it with
   // <PanelHeader>) and body.
@@ -46,31 +64,40 @@ type SidebarLayoutProps = {
 
 // App shell: a slim icon rail beside the page content, or a bar above it on
 // narrow screens, where only the home page lists the workspaces. The page owns
-// the panel's header and body.
+// the panel's header and body; the top bar takes the header in.
 export function SidebarLayout({ children, showWorkspaces = true }: SidebarLayoutProps) {
   const { data: entries } = useWorkspaces()
   const workspaces = useWorkspaceMetadata(entries ?? [])
+  const hasTopBar = useHasTopBar()
+  const [topBarSlot, setTopBarSlot] = useState<HTMLElement | null>(null)
 
   return (
     <div className="flex h-dvh flex-col bg-muted safe-area-pad transition-colors duration-100 ease-out motion-reduce:transition-none md:flex-row">
-      <Sidebar workspaces={showWorkspaces ? (workspaces ?? []) : []} />
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
+      <Sidebar
+        workspaces={showWorkspaces ? (workspaces ?? []) : []}
+        topBarSlotRef={hasTopBar ? setTopBarSlot : undefined}
+      />
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <TopBarSlotContext value={topBarSlot ?? undefined}>{children}</TopBarSlotContext>
+      </main>
     </div>
   )
 }
 
 type SidebarProps = {
   workspaces: WorkspaceEntry[]
+  // Present while the rail is a top bar.
+  topBarSlotRef?: Ref<HTMLDivElement>
 }
 
-function Sidebar({ workspaces }: SidebarProps) {
+function Sidebar({ workspaces, topBarSlotRef }: SidebarProps) {
   const { environment } = useAppConfig()
   const { demo } = useAccount()
   const reorder = useReorderWorkspaces()
 
   return (
     <TooltipProvider delay={500}>
-      <aside className="flex shrink-0 items-center justify-between gap-4 px-2 py-1 [font-family:var(--default-sans)] md:h-full md:flex-col md:py-5">
+      <aside className="flex shrink-0 items-center justify-between gap-2 px-2 py-1 [font-family:var(--default-sans)] md:h-full md:flex-col md:gap-4 md:py-5">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -81,6 +108,13 @@ function Sidebar({ workspaces }: SidebarProps) {
           />
           <TooltipContent side="right">Home</TooltipContent>
         </Tooltip>
+
+        {topBarSlotRef && (
+          <div
+            ref={topBarSlotRef}
+            className="@container relative -my-1 flex h-11 min-w-0 flex-1 items-center gap-1 pr-3 font-sans text-foreground"
+          />
+        )}
 
         <nav className="hidden max-h-full min-h-0 w-14 flex-1 flex-col items-center justify-center gap-4 md:flex">
           {workspaces.length > 0 && (

@@ -130,7 +130,7 @@ export function WidgetCanvas({
   return (
     <div className="size-full overflow-y-auto p-4">
       <div className="@container mx-auto w-full max-w-(--column-w)">
-        <div className="pt-4 pb-6 @lg:h-32 @lg:py-0">{header}</div>
+        <div className="pb-4 @lg:h-32 @lg:pb-0">{header}</div>
       </div>
       <motion.div
         className="mx-auto flex min-h-0 w-full max-w-(--column-w) flex-col gap-2"

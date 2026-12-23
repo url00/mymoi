@@ -253,7 +253,13 @@ test(
     await expect(overview).toBeVisible()
     // Workspaces live on the home page here, one tap away.
     await expect(page.getByRole('link', { name: 'acme-store', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible()
+    // One bar holds Home, the workspace menu, the open views and the account.
+    const bar = page.locator('aside')
+    await expect(bar.getByRole('link', { name: 'Home', exact: true })).toBeVisible()
+    await expect(bar.getByRole('button', { name: WORKSPACE + ' menu', exact: true })).toBeVisible()
+    await expect(bar.getByRole('button', { name: /^Switch view/ })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'User menu' })).toBeVisible()
+    await expect(page.locator('main header')).toHaveCount(0)
     await takeSnapshot('header')
 
     await overview.click()
@@ -323,11 +329,15 @@ test(
     await page.goto(WORKSPACE_PAGE)
     await expect(page.getByText('launch-brief card')).toBeVisible()
     await expect(page.getByText('returns-today card')).toBeVisible()
+    // The top bar names the workspace; its title shows only to edit it.
+    const title = page.getByRole('textbox', { name: 'Workspace name' })
+    await expect(title).toHaveCount(0)
     await takeSnapshot()
 
     await page.getByRole('button', { name: 'Customize', exact: true }).click()
     await page.addStyleTag({ content: '[class~="group/widget"] { transform: none !important }' })
     await expect(page.getByText('revenue card')).toBeVisible()
+    await expect(title).toBeVisible()
     await takeSnapshot('customizing with a hidden widget')
   },
   { ...narrowWidgets, ...narrow }
@@ -800,6 +810,7 @@ describe('Workspace', () => {
       await takeSnapshot('demo dialog with vivid checker')
     },
     {
+      viewports: { '': DEFAULT_VIEWPORT, narrow: { width: 390, height: 844 } },
       api: {
         '/api/config': { environment: 'cloud', demo: true },
         [`/api/workspaces/${WORKSPACE}`]: {
