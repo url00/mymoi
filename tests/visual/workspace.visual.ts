@@ -344,6 +344,25 @@ test(
 )
 
 test(
+  'narrow floating chat fits the visible screen',
+  async page => {
+    await startWithClosedChat(page, 'overview')
+    await page.goto(WORKSPACE_PAGE)
+    await page.getByRole('button', { name: 'Agent', exact: true }).click()
+    const composer = page.getByPlaceholder('Do anything')
+    await expect(composer).toBeVisible()
+    await takeSnapshot()
+
+    // Stand in for the iOS keyboard, which shrinks only the visual viewport:
+    // the chat should end above it, composer included.
+    await page.addStyleTag({ content: ':root { --visual-viewport-height: 500px !important }' })
+    await expect(composer).toBeVisible()
+    await takeSnapshot('above the keyboard')
+  },
+  narrow
+)
+
+test(
   'narrow home lists the workspaces under a top bar',
   async page => {
     await page.goto('/#/')

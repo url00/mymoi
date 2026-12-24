@@ -15,7 +15,9 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
 
 type PopoverContentProps = PopoverPrimitive.Popup.Props &
   Pick<PopoverPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'> &
-  Pick<PopoverPrimitive.Portal.Props, 'keepMounted'>
+  Pick<PopoverPrimitive.Portal.Props, 'keepMounted'> & {
+    positionerClassName?: string
+  }
 
 function PopoverContent({
   className,
@@ -24,6 +26,7 @@ function PopoverContent({
   side = 'bottom',
   sideOffset = 4,
   keepMounted,
+  positionerClassName,
   ...props
 }: PopoverContentProps) {
   return (
@@ -33,7 +36,7 @@ function PopoverContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
-        className="isolate z-50"
+        className={cn('isolate z-50', positionerClassName)}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"

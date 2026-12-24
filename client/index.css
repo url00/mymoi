@@ -195,6 +195,42 @@
   }
 }
 
+/* Pins a popup to the part of the screen the user can see. On phones the
+   on-screen keyboard shrinks only the visual viewport, which
+   useVisualViewportVars publishes; Base UI positions against the layout
+   viewport, so this overrides its inline coordinates. The bottom inset is
+   dropped while the keyboard covers the home indicator. */
+@utility visual-viewport-sheet {
+  position: fixed !important;
+  top: calc(var(--visual-viewport-top, 0px) + env(safe-area-inset-top) + 0.75rem) !important;
+  left: calc(env(safe-area-inset-left) + 0.75rem) !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+}
+
+@utility h-visual-viewport-sheet {
+  height: calc(
+    var(--visual-viewport-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) -
+      1.5rem
+  );
+
+  :root[data-keyboard-open] & {
+    height: calc(var(--visual-viewport-height, 100dvh) - env(safe-area-inset-top) - 1.5rem);
+  }
+}
+
+/* iOS zooms the page in when a focused text field's font is under 16px and
+   leaves it zoomed, pushing the layout off screen. Keep text entry at 16px on
+   touch screens; unlayered so it wins over text-sm utilities. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 [data-collab-color] {
   --collab: var(--muted-foreground);
   --collab-foreground: var(--background);

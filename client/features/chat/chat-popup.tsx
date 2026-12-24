@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { motion } from 'motion/react'
@@ -19,6 +19,39 @@ type ChatPopupProps = {
   children: (onClose: () => void) => ReactNode
 }
 
+// The on-screen keyboard on iOS shrinks the visual viewport but not the layout
+// viewport that fixed elements and Base UI positioners use, so a panel pinned
+// to the bottom of the screen ends up behind the keyboard. Publish the visible
+// area as CSS variables on <html> for the `visual-viewport-sheet` utilities.
+// A keyboard taller than this is taken to be open; browser chrome changes less.
+const KEYBOARD_THRESHOLD_PX = 120
+
+function useVisualViewportVars(enabled: boolean) {
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!enabled || !viewport) return
+    const root = document.documentElement
+
+    const update = () => {
+      root.style.setProperty('--visual-viewport-height', `${viewport.height}px`)
+      root.style.setProperty('--visual-viewport-top', `${viewport.offsetTop}px`)
+      const keyboardOpen = window.innerHeight - viewport.height > KEYBOARD_THRESHOLD_PX
+      root.toggleAttribute('data-keyboard-open', keyboardOpen)
+    }
+
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+      root.style.removeProperty('--visual-viewport-height')
+      root.style.removeProperty('--visual-viewport-top')
+      root.removeAttribute('data-keyboard-open')
+    }
+  }, [enabled])
+}
+
 export function ChatPopup({
   agent,
   loading,
@@ -32,6 +65,7 @@ export function ChatPopup({
   const popupChatWidth = layout.popupChatWidth
   const setPopupChatWidth = (popupChatWidth: number) => setLayout({ popupChatWidth })
   const [size, setSize] = useState({ width: popupChatWidth, min: 0, max: popupChatWidth })
+  useVisualViewportVars(open)
 
   const setPopupRef = useCallback(
     (popup: HTMLDivElement | null) => {
@@ -145,7 +179,7 @@ export function ChatPopup({
             aria-valuenow={size.width}
             aria-valuetext={`${size.width} pixels wide`}
             tabIndex={0}
-            className="absolute inset-y-6 -left-1 w-2 cursor-ew-resize touch-none rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="absolute inset-y-6 -left-1 w-2 cursor-ew-resize touch-none rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden"
             onKeyDown={event => {
               const width = popupRef.current?.offsetWidth ?? popupChatWidth
               const step = event.shiftKey ? 32 : 16
@@ -164,7 +198,10 @@ export function ChatPopup({
           side="top"
           sideOffset={({ anchor }) => -anchor.height}
           align="end"
-          className="relative flex h-[calc(100vh-2rem)] w-(--chat-popup-width) max-w-[calc(100vw-1.5rem)] min-w-[min(440px,calc(100vw-1.5rem))] flex-col gap-0 rounded-3xl p-0 transition-[opacity,transform] sm:h-[calc(100vh-8rem)]"
+          // Phones: fill the visible area above the keyboard instead of
+          // hanging off the trigger, whose corner the keyboard covers.
+          positionerClassName="max-sm:visual-viewport-sheet"
+          className="relative flex h-[calc(100dvh-8rem)] w-(--chat-popup-width) max-w-[calc(100vw-1.5rem)] min-w-[min(440px,calc(100vw-1.5rem))] flex-col gap-0 rounded-3xl p-0 transition-[opacity,transform] max-sm:h-visual-viewport-sheet"
           keepMounted
         >
           {children(onClose)}
